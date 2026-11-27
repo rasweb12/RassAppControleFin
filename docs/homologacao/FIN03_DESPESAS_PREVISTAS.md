@@ -52,3 +52,93 @@ Em ambiente autorizado e com dados exclusivamente sintéticos, verificar no Andr
 
 Não foram executados acesso a Production, migrations, push, merge, deploy,
 instalação Android ou alterações em dados existentes. MVP permanece NO-GO.
+
+## Complemento autorizado pelo PO — déficit contábil e revisão DevSecOps
+
+Este complemento substitui a limitação da primeira entrega que condicionava toda
+saída paga ao cheque especial. Base do novo incremento: ed09faa1003188e5ea6353953c402987ca4564f0.
+
+### Causas confirmadas e correções
+
+1. **BALANCE_INVALID**: o handler utilizava `Account.TryApply` para despesas,
+   transferências e cartões. A constraint PostgreSQL também exigia saldo maior ou
+   igual ao negativo do cheque especial. O novo caminho `TryApplyTransaction`
+   permite déficit contábil de despesas comuns somente em Bank/Wallet, respeitando
+   precisão, limite monetário e arquivamento. Receitas positivas podem recompor um
+   déficit existente. Não aumenta `OverdraftLimit`; transferências e cartões mantêm
+   `TryApply`. Contas Investment conservam as restrições anteriores.
+2. **Posted convertido implicitamente**: o diálogo modificava o status na abertura
+   e o repositório normalizava toda data futura, inclusive em edição descritiva.
+   Agora o status original é preservado quando o dia e o status não mudam. Escolher
+   novamente a mesma data não altera o status; mudar explicitamente para uma data
+   futura torna a despesa prevista. Alternâncias explícitas usam a diferença entre
+   o efeito realizado anterior e o novo, sem débito/estorno em alteração descritiva.
+3. **Reversões e reenvios**: os handlers de criação, edição e cancelamento mantêm
+   controle de versão, escopo, ledger e recibos. As regressões exercitam reenvio do
+   mesmo operationId, rejeição de payload divergente e ausência de lançamento
+   contábil extra em cancelamento/replay ou alteração sem impacto financeiro.
+4. **Projeção unitária**: o formulário recebe transações do tenant autenticado e
+   calcula saldo realizado + receitas Pending - despesas Pending - nova despesa.
+   O corte é o dia escolhido ou hoje para datas passadas, inclusivo, com pendências
+   vencidas. Filtra conta/moeda, exclui Posted, Cancelled e transferências e evita
+   duplicidade do mesmo id. Soma em centavos. A interface distingue projeção de
+   dinheiro disponível e informa quando só há estimativa unitária por falta de
+   dados. Os valores carregados constituem um snapshot, não uma garantia de saldo
+   futuro ou crédito disponível. Não são criados compromissos de cartão em paralelo.
+
+### Alteração de schema preparada, NÃO executada
+
+`20261127120000_ExpenseAccountingDeficit` (migration 22) altera exclusivamente
+`CK_Accounts_Balance`, mantendo saldo/limite monetários e restrições de Investment.
+Não possui DML, novas tabelas, concessões, alterações de RLS ou mudança de limites.
+Snapshot e modelo alvo imutável acompanham a migration. O rollback não apaga dados:
+recusa voltar à constraint antiga enquanto existirem déficits incompatíveis.
+
+A API com a nova regra depende dessa constraint. **O banco atual continua impedindo
+saldo abaixo do cheque especial enquanto a migration não for aprovada, aplicada e
+validada separadamente.** Não publicar apenas a API esperando que o schema se ajuste.
+A validação da constraint exige lock de ALTER TABLE; a janela deverá ser revisada antes de qualquer aplicação. A aplicação em PostgreSQL descartável e a verificação efetiva de ACL/RLS permanecem
+pendentes; os testes de metadata abaixo não as substituem.
+
+### Validações e limites da evidência
+
+- Testes financeiros .NET: 39/39 aprovados (ExpenseStatusTests, ExpenseMutationTests,
+  FinanceDomainTests), incluindo handlers reais com unidade/recibos em memória.
+- Testes Flutter: 37/37 aprovados (fin03_expense_test.dart,
+  fin03_complement_test.dart, offline_finance_store_test.dart), com SQLite em memória
+  e transporte HTTP simulado; cobrem fila, versão e edição paga de data futura.
+- `flutter analyze --no-pub`: aprovado, sem problemas, 6,6 segundos.
+- API `dotnet build ... -c Release --no-restore`: aprovado, 0 avisos/0 erros.
+- ExpenseSchemaTests: 2/2 aprovados; validam metadata,
+  snapshot, modelo alvo e operações Up/Down sem abrir conexão nem executar SQL.
+- A primeira rodada dos novos testes Flutter encontrou três fixtures sem a
+  transação sintética no cache. A preparação foi corrigida sem remover asserts;
+  a rodada final acima passou. Dois avisos de estilo também foram corrigidos.
+
+### Arquivos e justificativa
+
+- Domain/Account.cs e Application/FinanceMutationHandlers.cs: separar contabilidade
+  de despesas comuns do controle de crédito de transferências/cartões.
+- FinanceConfigurations.cs, migration 22/Designer e AppDbContextModelSnapshot.cs:
+  preparar compatibilidade da constraint e metadata imutável para revisão.
+- Flutter finance_repository.dart e finance_home_shell.dart: preservar status pago,
+  reconhecer alterações explícitas de data e carregar pendências já existentes.
+- Flutter finance_forms.dart e expense_projection.dart: projeção consolidada,
+  indicação de déficit e fallback informativo sem bloquear lançamento.
+- ExpenseStatusTests.cs, ExpenseMutationTests.cs, ExpenseSchemaTests.cs e
+  fin03_complement_test.dart: regressões de domínio/handlers/schema/projeção/widget.
+
+### Encaminhamento DevSecOps e Homologação
+
+Revisar o novo diff e a migration preparada. Depois de autorização específica para
+preparar o schema em banco descartável, manter os seis cenários anteriores e somar:
+edição apenas descritiva de uma despesa Posted de data futura; mudança explícita
+de data/status com estorno único; déficit Bank e Wallet sem mudança do cheque
+especial; transferência/cartão continuando restritos; projeção consolidada com
+receita/despesa pendentes, período inclusivo e exclusão de efetivadas; persistência
+após reinício e reconexão Android com um único registro remoto por operação.
+
+Nenhuma consulta ou alteração remota, migration executada, dado real alterado,
+APK instalado, login repetido, push, merge ou deploy neste incremento.
+E17 e os três documentos locais preexistentes foram preservados.
+FIN-03 permanece aberto; MVP NO-GO.

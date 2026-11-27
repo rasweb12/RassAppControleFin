@@ -89,7 +89,7 @@ namespace RassAppControleFin.Infrastructure.Persistence.Migrations
 
                     b.ToTable("Accounts", "app", t =>
                         {
-                            t.HasCheckConstraint("CK_Accounts_Balance", "\"OverdraftLimit\" >= 0 AND \"Balance\" >= -\"OverdraftLimit\"");
+                            t.HasCheckConstraint("CK_Accounts_Balance", "\"OverdraftLimit\" >= 0 AND \"Balance\" BETWEEN -99999999999999.99 AND 99999999999999.99 AND (\"Type\" IN ('Bank','Wallet') OR \"Balance\" >= -\"OverdraftLimit\")");
 
                             t.HasCheckConstraint("CK_Accounts_Currency", "\"Currency\" IN ('BRL','USD','EUR')");
 

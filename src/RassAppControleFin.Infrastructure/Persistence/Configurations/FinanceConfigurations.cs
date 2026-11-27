@@ -50,7 +50,7 @@ internal sealed class FinanceConfigurations : IEntityTypeConfiguration<Account>,
         b.Property(x => x.Subtype).HasMaxLength(50);
         b.Property(x => x.Institution).HasMaxLength(120);
         b.Property(x => x.IncludeInNetWorth).HasDefaultValue(true);
-        b.ToTable("Accounts", t => t.HasCheckConstraint("CK_Accounts_Balance", "\"OverdraftLimit\" >= 0 AND \"Balance\" >= -\"OverdraftLimit\""));
+        b.ToTable("Accounts", t => t.HasCheckConstraint("CK_Accounts_Balance", "\"OverdraftLimit\" >= 0 AND \"Balance\" BETWEEN -99999999999999.99 AND 99999999999999.99 AND (\"Type\" IN ('Bank','Wallet') OR \"Balance\" >= -\"OverdraftLimit\")"));
         b.ToTable("Accounts", t => t.HasCheckConstraint("CK_Accounts_Type", "\"Type\" IN ('Bank','Wallet','Investment')"));
         b.ToTable("Accounts", t => t.HasCheckConstraint("CK_Accounts_Name", "length(btrim(\"Name\")) BETWEEN 1 AND 120"));
     }

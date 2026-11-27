@@ -39,6 +39,19 @@ public sealed class Account : FinancialAggregate
         if (IsArchived || decimal.Round(delta, 2) != delta || Balance + delta < -OverdraftLimit || delta > Money.Maximum - Balance) return false;
         Balance += delta; Version = checked(Version + 1); return true;
     }
+    // Accounting a common expense is not an authorization to spend bank credit.
+    // Transfers and card payments continue to use the restrictive TryApply method.
+    public bool TryApplyTransaction(decimal delta, FinancialFlow flow)
+    {
+        if (!Enum.IsDefined(flow)) return false;
+        var eligible = Type is AccountType.Bank or AccountType.Wallet;
+        var accounting = flow == FinancialFlow.Expense || (delta > 0 && Balance < -OverdraftLimit);
+        if (!eligible || !accounting) return TryApply(delta);
+        if (IsArchived || decimal.Round(delta, 2) != delta
+            || delta < -Money.Maximum - Balance || delta > Money.Maximum - Balance) return false;
+        if (delta == 0) return true;
+        Balance += delta; Version = checked(Version + 1); return true;
+    }
     public void Rename(string name) { Name = NameValue(name); Version = checked(Version + 1); }
     public void UpdateDetails(string name, AccountType type, string? subtype, string? institution,
         bool includeInNetWorth, decimal overdraftLimit)

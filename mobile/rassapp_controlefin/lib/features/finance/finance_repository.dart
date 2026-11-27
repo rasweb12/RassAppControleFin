@@ -458,6 +458,28 @@ String transactionStatusForDate(
   return flow == 'Expense' && day.isAfter(today) ? 'Pending' : requestedStatus;
 }
 
+String transactionStatusForEdit(
+  TransactionSummary original,
+  DateTime occurredAt,
+  String? requestedStatus,
+) {
+  final sameDay =
+      original.occurredAt.year == occurredAt.year &&
+      original.occurredAt.month == occurredAt.month &&
+      original.occurredAt.day == occurredAt.day;
+  // A legacy paid transaction with a future civil date remains paid when only
+  // descriptive fields change. Only an explicit date/status edit can reverse it.
+  if (sameDay &&
+      (requestedStatus == null || requestedStatus == original.status)) {
+    return original.status;
+  }
+  return transactionStatusForDate(
+    original.flow,
+    occurredAt,
+    requestedStatus ?? original.status,
+  );
+}
+
 class TransactionSummary {
   const TransactionSummary({
     required this.id,
@@ -1579,10 +1601,10 @@ class FinanceRepository {
     required DateTime occurredAt,
     String? status,
   }) async {
-    final transactionStatus = transactionStatusForDate(
-      transaction.flow,
+    final transactionStatus = transactionStatusForEdit(
+      transaction,
       occurredAt,
-      status ?? transaction.status,
+      status,
     );
     final operationId = _newOperationId();
     final result = await _writeOrQueue(

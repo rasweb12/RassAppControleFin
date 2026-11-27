@@ -167,7 +167,7 @@ public sealed class FinanceMutationHandlers(IFinanceUnitFactory factory, IUserCo
             Money.Create(c.Amount, c.Currency), flow, Enum.Parse<TransactionStatus>(c.Status), c.OccurredAt, c.Description, DateTimeOffset.UtcNow);
         if (transaction.PostedDelta != 0)
         {
-            if (!account.TryApply(transaction.PostedDelta)) return Fail("BALANCE_INVALID", "Saldo insuficiente ou limite excedido.");
+            if (!account.TryApplyTransaction(transaction.PostedDelta, flow)) return Fail("BALANCE_INVALID", "Saldo insuficiente ou limite excedido.");
             unit.Ledger(account.Id, transaction.PostedDelta, "Transaction", transaction.Id);
         }
         // Evaluate the persisted spending before adding this transaction. The pending amount is
@@ -209,7 +209,7 @@ public sealed class FinanceMutationHandlers(IFinanceUnitFactory factory, IUserCo
         var delta = transaction.PostedDelta - oldDelta;
         if (delta != 0)
         {
-            if (!account.TryApply(delta)) return Fail("BALANCE_INVALID", "Saldo insuficiente ou limite excedido.");
+            if (!account.TryApplyTransaction(delta, transaction.Flow)) return Fail("BALANCE_INVALID", "Saldo insuficiente ou limite excedido.");
             unit.Ledger(account.Id, delta, "Adjustment", transaction.Id);
         }
         return Result<MutationReceipt>.Success(new(transaction.Id, c.OperationId, transaction.Version, account.Version, SourceBalance: account.Balance));
@@ -227,7 +227,7 @@ public sealed class FinanceMutationHandlers(IFinanceUnitFactory factory, IUserCo
         var reversal = -transaction.PostedDelta;
         if (reversal != 0)
         {
-            if (!account.TryApply(reversal)) return Fail("BALANCE_INVALID", "Saldo insuficiente para o estorno.");
+            if (!account.TryApplyTransaction(reversal, transaction.Flow)) return Fail("BALANCE_INVALID", "Saldo insuficiente para o estorno.");
             unit.Ledger(account.Id, reversal, "Reversal", transaction.Id);
         }
         transaction.Cancel();

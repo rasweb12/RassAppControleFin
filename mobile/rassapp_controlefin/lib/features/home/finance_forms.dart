@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../finance/finance_repository.dart';
+import '../finance/expense_projection.dart';
 
 enum FinanceAction { account, category, income, expense, transfer }
 
@@ -136,6 +137,7 @@ Future<TransactionInput?> showTransactionForm(
   required List<AccountSummary> accounts,
   required List<CategorySummary> categories,
   required Future<CategorySummary?> Function(String flow) onCreateCategory,
+  List<TransactionSummary>? transactions,
 }) => showModalBottomSheet<TransactionInput>(
   context: context,
   isScrollControlled: true,
@@ -143,6 +145,7 @@ Future<TransactionInput?> showTransactionForm(
     flow: flow,
     accounts: accounts,
     categories: categories,
+    transactions: transactions,
     onCreateCategory: onCreateCategory,
   ),
 );
@@ -394,7 +397,9 @@ class _TransactionForm extends StatefulWidget {
     required this.accounts,
     required this.categories,
     required this.onCreateCategory,
+    this.transactions,
   });
+  final List<TransactionSummary>? transactions;
   final String flow;
   final List<AccountSummary> accounts;
   final List<CategorySummary> categories;
@@ -424,14 +429,26 @@ class _TransactionFormState extends State<_TransactionForm> {
     if (accounts.isEmpty || amount == null || amount <= 0) {
       return const SizedBox.shrink();
     }
-    final projected = accounts.first.balance - amount;
-    final formatted = projected.toStringAsFixed(2).replaceAll('.', ',');
-    final warning = projected < 0 ? 'Aviso: saldo insuficiente. ' : '';
+    final account = accounts.first;
+    final now = DateTime.now();
+    final through = _occurredAt.isAfter(now) ? _occurredAt : now;
+    final projection = ExpenseProjection.calculate(
+      account: account,
+      transactions: widget.transactions ?? const [],
+      through: through,
+      draftExpense: amount,
+    );
+    String brl(num value) =>
+        'R\$ ${value.toStringAsFixed(2).replaceAll('.', ',')}';
+    final warning = projection.balance < 0 ? 'Aviso: saldo insuficiente. ' : '';
     final explanation = _status == 'Pending'
         ? 'A despesa prevista ou pendente não altera o saldo realizado.'
-        : 'O pagamento respeita o limite da conta.';
+        : 'Saldo negativo é déficit contábil, não crédito disponível. Limites para transferências e cartões permanecem.';
+    final basis = widget.transactions == null
+        ? 'Projeção consolidada indisponível; estimativa apenas deste lançamento.'
+        : 'Projeção até ${_dateLabel(through)}, incluindo pendências vencidas: receitas ${brl(projection.pendingIncome)}, despesas ${brl(projection.pendingExpense)}. Base nos lançamentos carregados.';
     return Text(
-      'Saldo projetado deste lançamento: R\$ $formatted. $warning$explanation',
+      '$basis Saldo projetado, não disponível: ${brl(projection.balance)}. $warning$explanation',
     );
   }
 

@@ -548,11 +548,21 @@ class _FinanceHomeShellState extends State<FinanceHomeShell> {
               item.flow == flow,
         )
         .toList(growable: false);
+    List<TransactionSummary>? projectionTransactions;
+    if (flow == 'Expense') {
+      try {
+        projectionTransactions = await _repository.transactions(tenant.id);
+      } on ApiException {
+        // Missing projection data must not block an otherwise valid expense.
+      }
+    }
+    if (!mounted) return;
     final input = await showTransactionForm(
       context,
       flow: flow,
       accounts: accounts,
       categories: categories,
+      transactions: projectionTransactions,
       onCreateCategory: _createCategoryForTransaction,
     );
     if (input == null || !mounted) return;
@@ -3072,7 +3082,6 @@ class _TransactionEditDialogState extends State<_TransactionEditDialog> {
 
     _occurredAt = widget.transaction.occurredAt;
     _status = widget.transaction.status;
-    if (_futureExpense) _status = 'Pending';
   }
 
   @override
@@ -3091,6 +3100,11 @@ class _TransactionEditDialogState extends State<_TransactionEditDialog> {
     );
 
     if (!mounted || chosen == null) return;
+    if (chosen.year == _occurredAt.year &&
+        chosen.month == _occurredAt.month &&
+        chosen.day == _occurredAt.day) {
+      return;
+    }
 
     setState(() {
       _occurredAt = chosen;
@@ -3127,10 +3141,12 @@ class _TransactionEditDialogState extends State<_TransactionEditDialog> {
               SwitchListTile.adaptive(
                 contentPadding: EdgeInsets.zero,
                 title: Text(
-                  _futureExpense ? 'Despesa prevista' : 'Despesa paga',
+                  _status == 'Posted'
+                      ? 'Despesa paga'
+                      : (_futureExpense ? 'Despesa prevista' : 'Despesa paga'),
                 ),
                 value: _status == 'Posted',
-                onChanged: _futureExpense
+                onChanged: _futureExpense && _status != 'Posted'
                     ? null
                     : (paid) =>
                           setState(() => _status = paid ? 'Posted' : 'Pending'),
