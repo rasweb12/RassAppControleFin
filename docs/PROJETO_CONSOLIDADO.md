@@ -73,3 +73,13 @@ Somente o PO executará uploads, testes de faixa, releases, envio para revisão 
 publicação. A equipe prepara artefatos e evidências. Contato, URLs legais, exclusão,
 declarações/ficha e requisitos aplicáveis da Console permanecem no relatório Play.
 Nenhum GO público decorre do build ou da resposta IA isoladamente.
+
+## Atualização — execução local dos próximos passos
+
+[FECHAMENTO_LOCAL_BLOQUEIOS.md](homologacao/FECHAMENTO_LOCAL_BLOQUEIOS.md) registra:
+inspeção de logs sem evidência causal FIN-04; cadeia IA revisada sem atribuir o antigo
+503 à resposta recente; seis cenários FIN-03 preparados; pedido autenticado de
+exclusão local, com status Pending e sem apagar dados; páginas legais em rascunho.
+A exclusão efetiva e a validação integrada continuam pendentes. Nenhuma mudança de
+main, banco/infraestrutura, instalação ou publicação foi executada. O AAB ba389d50
+permanece preservado e não inclui a implementação nova ainda em revisão.

@@ -7,6 +7,7 @@ import '../../core/network/api_client.dart';
 import '../../core/storage/offline_finance_store.dart';
 import '../../core/theme/app_theme.dart';
 import '../auth/auth_controller.dart';
+import '../auth/account_privacy_page.dart';
 import '../finance/finance_repository.dart';
 import '../finance/credit_cards_page.dart';
 import '../finance/financial_assistant_page.dart';
@@ -397,6 +398,16 @@ class _FinanceHomeShellState extends State<FinanceHomeShell> {
                 },
                 icon: const Icon(Icons.logout),
                 label: const Text('Encerrar esta sessão'),
+              ),
+              TextButton.icon(
+                onPressed: () {
+                  Navigator.pop(context);
+                  Navigator.of(this.context).push<void>(MaterialPageRoute(
+                    builder: (_) => AccountPrivacyPage(authController: widget.authController),
+                  ));
+                },
+                icon: const Icon(Icons.privacy_tip_outlined),
+                label: const Text('Privacidade e exclusão'),
               ),
             ],
           ),

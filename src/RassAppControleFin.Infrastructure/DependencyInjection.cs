@@ -68,6 +68,7 @@ public static class DependencyInjection
         services.AddSingleton<NeonTokenValidator>();
         services.AddScoped<INeonAuthService, NeonAuthService>();
         services.AddScoped<IIdentityStore, IdentityStore>();
+        services.AddScoped<IAccountDeletionRequestStore, AccountDeletionRequestStore>();
         services.AddScoped<IPlatformAuthorizationService, PlatformAuthorizationService>();
         services.AddSingleton<PlatformAdministrationDataSource>();
         services.AddScoped<IPlatformAdministrationService, IsolatedPlatformAdministrationService>();

@@ -4,15 +4,22 @@
 Estado: **P1 EM INVESTIGAÇÃO; causa da tentativa real ainda não comprovada**.
 Nenhuma regra financeira da aplicação foi alterada nesta rodada.
 
-## Evidência do PO e dado faltante
+## Evidência do PO e dados ainda necessários
 
 Relato do PO sobre capturas Android: fatura dezembro/2026 de R$3.014,57,
 PartiallyPaid, conta Nubank com saldo R$3.011,89 e erro “Saldo ou pagamento inválido”.
 As quatro capturas não foram anexadas a esta rodada; a observação é registrada
 como evidência manual informada pelo PO, sem afirmar inspeção independente delas.
-PO confirmou conta Nubank e pagamento parcial, mas ainda não informou o valor exato.
-Também não há identificação da requisição/correlação ou do saldo devedor do cartão
-naquele instante. A diferença R$2,68 entre números exibidos não determina a causa.
+PO confirmou conta Nubank e pagamento parcial de **R$3.011,89**. O valor informado
+é igual ao saldo bancário exibido; não foi tentativa de pagar R$3.014,57 completos.
+O caso exato R$3.011,89 já está entre os testes .NET/Flutter aprovados e não foi
+reexecutado nesta atualização. Se o saldo bancário efetivo era esse e as demais
+condições eram válidas, o débito deixaria a conta em zero, sem usar crédito.
+Ainda não há identificação da conta/fatura por ID, requisição/correlação, saldo
+bancário efetivo e Outstanding do cartão no instante da tentativa. O nome Nubank
+sozinho não identifica univocamente uma conta. A diferença R$2,68 não comprova
+insuficiência para o pagamento parcial. Só seria o restante se R$3.014,57 fosse o
+saldo em aberto anterior, e não o total original antes dos pagamentos já feitos.
 
 ## Fluxo comprovado em código
 
@@ -53,10 +60,17 @@ Nenhum teste escreveu em Neon/Production ou utilizou os registros reais do PO.
 ## Conclusão e próxima evidência necessária
 
 A hipótese “pagamento parcial é bloqueado pelo total da fatura” não se reproduziu
-nos cenários locais. Não foi identificada correção de regra que deva ser aplicada
-sem saber o valor parcial real. Aguardar esse valor e correlação/estado do momento,
-quando disponíveis. Não liberar déficit em cartões/transferências, reconstruir
-saldos ou editar faturas para mascarar a rejeição.
+nos cenários locais. O valor real agora está confirmado e já foi coberto pelo teste.
+Isso elimina a dúvida entre pagamento integral e parcial, mas não confirma qual
+condição falhou no servidor. A leitura de AccountsAsync usa Account.Balance; ainda
+é necessário correlacionar conta selecionada, estado efetivo e saldo devedor do
+cartão com a tentativa rejeitada. A mensagem também pode vir de card.TryPay quando
+o pagamento ultrapassa Outstanding, mesmo com saldo bancário suficiente.
+
+Não foi identificada correção financeira comprovadamente necessária. Não alterar
+regras com base apenas em CARD_PAYMENT_INVALID, liberar déficit em cartões/transferências,
+reconstruir saldos ou editar faturas para mascarar a rejeição. Nenhuma nova chamada
+Neon/Render/API, pagamento ou leitura de credenciais foi realizada nesta atualização.
 
 FIN-04 continua aberto até causa confirmada e validação integrada.
 FIN-03 também continua aberto; a migration está preservada e NÃO foi executada.
