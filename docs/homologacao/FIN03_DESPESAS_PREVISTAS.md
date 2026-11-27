@@ -142,3 +142,71 @@ Nenhuma consulta ou alteração remota, migration executada, dado real alterado,
 APK instalado, login repetido, push, merge ou deploy neste incremento.
 E17 e os três documentos locais preexistentes foram preservados.
 FIN-03 permanece aberto; MVP NO-GO.
+
+## Correção final — Account.UpdateDetails
+
+Base: 32c8e30fd20618bd23aee467c8430825ef219d57. Correção local autorizada pelo PO.
+FIN-03 permanece P1 aberto, sem aceite integrado ou autorização de publicação.
+
+### Causa e regra corrigida
+
+`UpdateDetails` exigia `Balance >= -OverdraftLimit` para qualquer alteração, mesmo
+quando apenas dados cadastrais eram editados e o limite não mudava. Também atribuía
+nome, tipo e limite antes de lançar a exceção, deixando o objeto parcialmente alterado.
+
+Agora, uma conta cujo tipo de destino é Bank/Wallet aceita déficit contábil na edição
+cadastral se o limite de crédito permanecer igual ao existente. O saldo nunca é
+alterado por `UpdateDetails`. A troca explícita entre Bank/Wallet preserva essa regra.
+Se o limite for alterado, mantém-se a restrição financeira anterior. Se o tipo de
+destino for Investment, `Balance >= -OverdraftLimit` continua obrigatório, inclusive
+na conversão de Bank/Wallet. Não há aumento automático de limite.
+
+Todas as validações e normalizações, incluindo a próxima versão, são calculadas
+antes das atribuições. Entradas inválidas deixam nome, tipo, subtipo, instituição,
+participação no patrimônio, limite, saldo e versão intactos. Editar com sucesso
+avança a versão uma vez, sem novo débito, crédito ou lançamento no ledger.
+
+### Arquivos deste incremento
+
+- `src/RassAppControleFin.Domain/Entities/Finance/Account.cs`: regra cadastral e
+  validações antes de alterar o objeto; sem mudança em TryApply/TryApplyTransaction.
+- `tests/RassAppControleFin.UnitTests/AccountDetailsDeficitTests.cs`: Bank/Wallet
+  negativos, limites inalterados, conversão de tipo, Investment e falha atômica.
+- `tests/RassAppControleFin.UnitTests/ExpenseMutationTests.cs`: handler cadastral
+  com déficit, ledger vazio, replay do recibo e rejeição de payload/versão divergente.
+- `tests/RassAppControleFin.IntegrationTests/ExpenseSchemaTests.cs`: geração local
+  e verificação do SQL Npgsql 21→22, com conexão mantida fechada.
+- Este documento: evidência e roteiro de regressão para revisão.
+
+### Testes executados
+
+1. `dotnet test tests/RassAppControleFin.UnitTests/RassAppControleFin.UnitTests.csproj -c Release --no-restore --filter 'FullyQualifiedName~AccountDetailsDeficitTests|FullyQualifiedName~ExpenseStatusTests|FullyQualifiedName~ExpenseMutationTests|FullyQualifiedName~FinanceDomainTests' --nologo --verbosity quiet`
+   Resultado: **58/58 aprovados**, incluindo as regressões financeiras existentes.
+2. `dotnet test tests/RassAppControleFin.IntegrationTests/RassAppControleFin.IntegrationTests.csproj -c Release --no-restore --filter 'FullyQualifiedName~ExpenseSchemaTests' --nologo --verbosity quiet`
+   Resultado: **3/3 aprovados**. Metadata, snapshot, modelo alvo, rollback e SQL
+   gerado em memória. Sem fixture PostgreSQL, abertura de conexão ou execução SQL.
+3. API Release: aprovado, 0 avisos/0 erros (8,66 segundos).
+4. `git diff --check`: aprovado.
+
+Não houve alteração Flutter nem nova execução da suíte Flutter nesta etapa.
+As aprovações anteriores permanecem preservadas, inclusive E17.
+
+### Compatibilidade e prontidão
+
+A migration `20261127120000_ExpenseAccountingDeficit`, seu Designer, o snapshot e a
+configuração EF permanecem inalterados. O SQL EF 21→22 foi gerado em memória com
+histórico no schema app. Os testes confirmam a troca da constraint e o registro no
+histórico, sem UPDATE/DELETE/TRUNCATE, GRANT/REVOKE ou desativação de RLS.
+Nenhuma migration foi executada, inclusive em banco isolado.
+
+**Pronto para revisão DevSecOps e preparação da homologação, não para aceite final.**
+Após revisão e autorização específica para PostgreSQL descartável, acrescentar aos
+cenários integrados: editar Bank/Wallet em déficit sem mudar saldo ou limite;
+reiniciar e conferir persistência; repetir o mesmo operationId sem novo ledger ou
+avanço de versão; rejeitar versão antiga; rejeitar conversão Investment incompatível
+e redução de limite incompatível, sem alteração parcial dos dados.
+
+Os riscos residuais continuam sendo a validação efetiva da constraint/RLS no
+PostgreSQL e os cenários integrados Android/API. Não houve acesso a Production,
+modificação de dados reais, login, instalação de APK, push, merge ou deploy.
+Os três documentos locais preexistentes foram preservados fora deste incremento.

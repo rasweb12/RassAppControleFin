@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Migrations.Operations;
+using Microsoft.EntityFrameworkCore.Migrations;
 using RassAppControleFin.Domain.Entities.Finance;
 using RassAppControleFin.Infrastructure.Persistence;
 using RassAppControleFin.Infrastructure.Persistence.Migrations;
@@ -37,6 +38,27 @@ public sealed class ExpenseSchemaTests
         Assert.Equal(ConnectionState.Closed, db.Database.GetDbConnection().State);
     }
 
+    [Fact]
+    public void Npgsql_generates_only_the_reviewed_21_to_22_change_without_opening_a_connection()
+    {
+        using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
+            .UseNpgsql("Host=127.0.0.1;Database=fin03_metadata_only;Username=unused",
+                postgres => postgres.MigrationsHistoryTable("__EFMigrationsHistory", "app")).Options);
+        var script = db.GetService<IMigrator>().GenerateScript(
+            "20261103112705_MonetizationFoundation", "20261127120000_ExpenseAccountingDeficit");
+        Assert.Contains("ALTER TABLE app.\"Accounts\" DROP CONSTRAINT \"CK_Accounts_Balance\"", script);
+        Assert.Contains("ADD CONSTRAINT \"CK_Accounts_Balance\" CHECK", script);
+        Assert.Contains("'Bank','Wallet'", script);
+        Assert.Contains("INSERT INTO app.\"__EFMigrationsHistory\"", script);
+        Assert.Contains("20261127120000_ExpenseAccountingDeficit", script);
+        Assert.DoesNotContain("UPDATE ", script);
+        Assert.DoesNotContain("DELETE ", script);
+        Assert.DoesNotContain("TRUNCATE ", script);
+        Assert.DoesNotContain("GRANT ", script);
+        Assert.DoesNotContain("REVOKE ", script);
+        Assert.DoesNotContain("DISABLE ROW LEVEL SECURITY", script);
+        Assert.Equal(ConnectionState.Closed, db.Database.GetDbConnection().State);
+    }
     [Fact]
     public void Rollback_refuses_deficits_instead_of_modifying_existing_data()
     {

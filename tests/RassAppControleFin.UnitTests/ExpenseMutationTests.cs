@@ -96,6 +96,33 @@ public sealed class ExpenseMutationTests
         Assert.Equal(0m, unit.Account.Balance);
     }
 
+    [Theory]
+    [InlineData(AccountType.Bank)]
+    [InlineData(AccountType.Wallet)]
+    public async Task Metadata_update_of_deficit_account_preserves_balance_ledger_and_receipt_idempotency(AccountType type)
+    {
+        var (handler, unit) = Setup(type);
+        Assert.True(unit.Account.TryApplyTransaction(-75m, FinancialFlow.Expense));
+        var previousVersion = unit.Account.Version;
+        var command = new UpdateAccountCommand(Guid.NewGuid(), unit.Account.Id, previousVersion,
+            "Conta revisada", unit.Account.OverdraftLimit, type.ToString(), "Sintético", "Instituição", false);
+
+        var result = await handler.Handle(command, default);
+        Assert.True(result.IsSuccess, result.Error?.Code);
+        Assert.Equal(previousVersion + 1, result.Value.Version);
+        Assert.Equal(-75m, unit.Account.Balance);
+        Assert.Equal(0m, unit.Account.OverdraftLimit);
+        Assert.Empty(unit.Entries);
+        Assert.Equal(result.Value, (await handler.Handle(command, default)).Value);
+        Assert.Equal(result.Value.Version, unit.Account.Version);
+        Assert.Equal(-75m, unit.Account.Balance);
+        Assert.Empty(unit.Entries);
+        Assert.Equal("OPERATION_REUSED", (await handler.Handle(command with { Name = "Divergente" }, default)).Error?.Code);
+        Assert.Equal("VERSION_CONFLICT", (await handler.Handle(command with { OperationId = Guid.NewGuid() }, default)).Error?.Code);
+        Assert.Equal("Conta revisada", unit.Account.Name);
+        Assert.Equal(-75m, unit.Account.Balance);
+        Assert.Empty(unit.Entries);
+    }
     private static (FinanceMutationHandlers, Unit) Setup(AccountType type)
     {
         var service = DispatchProxy.Create<IFinanceUnit, Unit>();

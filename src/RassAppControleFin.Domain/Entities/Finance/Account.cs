@@ -58,14 +58,22 @@ public sealed class Account : FinancialAggregate
     {
         if (!Enum.IsDefined(type) || !Money.IsValid(overdraftLimit, Currency, true))
             throw new ArgumentException("Invalid account details.");
-        Name = NameValue(name);
+        // A metadata edit with the same credit limit must not reject an accounting
+        // deficit. Limit changes and Investment still require the financial check.
+        var allowsAccountingDeficit = type is AccountType.Bank or AccountType.Wallet;
+        if (Balance < -overdraftLimit && (!allowsAccountingDeficit || overdraftLimit != OverdraftLimit))
+            throw new ArgumentException("Overdraft limit is below current balance.");
+        var normalizedName = NameValue(name);
+        var normalizedSubtype = OptionalValue(subtype, 50);
+        var normalizedInstitution = OptionalValue(institution, 120);
+        var nextVersion = checked(Version + 1);
+        Name = normalizedName;
         Type = type;
-        Subtype = OptionalValue(subtype, 50);
-        Institution = OptionalValue(institution, 120);
+        Subtype = normalizedSubtype;
+        Institution = normalizedInstitution;
         IncludeInNetWorth = includeInNetWorth;
         OverdraftLimit = overdraftLimit;
-        if (Balance < -OverdraftLimit) throw new ArgumentException("Overdraft limit is below current balance.");
-        Version = checked(Version + 1);
+        Version = nextVersion;
     }
     public bool Archive()
     {
