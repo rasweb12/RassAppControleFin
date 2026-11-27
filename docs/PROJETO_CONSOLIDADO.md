@@ -1,0 +1,75 @@
+# Projeto consolidado — RassAppControleFin
+
+Referência de 27/11/2026. **MVP NO-GO; publicação manual exclusiva do PO.**
+Documento central de referências; os históricos permanecem preservados.
+
+## Código e arquitetura
+
+- Flutter/Dart em mobile/rassapp_controlefin; Android production, homologation e e2e.
+- API .NET10, Application/Domain, Infrastructure EF Core/Npgsql; Admin.Web existente.
+- PostgreSQL Neon no projeto morning-dream-96756371; API no Render.
+- Autenticação Neon Auth, sessões locais seguras, RBAC e isolamento RLS/FORCE RLS.
+- Conta/receita/despesa/transferência e faturamento são registros contábeis;
+  não representam execução de operações financeiras bancárias externas.
+
+## Git e ambientes
+
+`main` local preservado em ba389d50; remoto origin/main em 84eb295. Nenhum alinhamento
+ou push autorizado nesta rodada. `validation` é a única branch local de trabalho,
+criada a partir do FIN-03 integral. Inventário e candidatas à exclusão aguardando
+PO: [ORGANIZACAO_GIT.md](ORGANIZACAO_GIT.md). Nenhuma exclusão realizada.
+
+Neon/Render: preservar integralmente. Não executar migrations nem alterar configurações,
+branches PostgreSQL, dados ou backups pela ordem vigente. O cluster portátil antigo
+está incompleto; o ZIP novo não equivale a um banco preparado ou homologado.
+
+## Gates e funcionalidades
+
+- Aceites históricos E14–E17 e demais aprovações do PO preservados.
+- FIN-03: ba389d50 contém ed09faa e 32c8e30, inclusive correção UpdateDetails.
+  Localmente validado; migration 21→22 e seis cenários integrados permanecem abertos.
+  Evidências: [FIN03_DESPESAS_PREVISTAS.md](homologacao/FIN03_DESPESAS_PREVISTAS.md).
+- FIN-04: nova investigação de pagamento parcial, sem causa comprovada no caso real;
+  [FIN04_PAGAMENTO_FATURA.md](homologacao/FIN04_PAGAMENTO_FATURA.md).
+- IA: resposta real observada no Android segundo PO; validação técnica complementar
+  pendente. Markdown do Dashboard e dois ajustes de layout reportados como P2.
+- Privacidade: política em rascunho, contato/domínio pendentes; não existe evidência
+  suficiente de exclusão de conta funcional para declarar conformidade.
+- Monetização: não habilitar cobrança/Billing; distribuição inicial gratuita.
+- Matriz histórica: [MATRIZ_FUNCIONAL.md](homologacao/MATRIZ_FUNCIONAL.md).
+
+## Migrations e segurança
+
+Migration 21 MonetizationFoundation é a última aprovação Production informada pelo PO.
+Migration 22 ExpenseAccountingDeficit está preparada, sem execução nesta ordem.
+Não substituir a ausência de teste PostgreSQL por metadata EF. Não alterar RLS,
+roles administrativas, limites bancários, cartões ou transferências sem aprovação.
+Nunca armazenar connection strings, tokens ou chaves neste documento/repositório.
+
+## Artefatos e homologação
+
+Candidato AAB técnico aprovado: versão1.0.0+1, productionRelease, package
+com.rassapp.rassapp_controlefin, API https://rassappcontrolefin-1.onrender.com,
+commit ba389d50b8481123cc7e0cdb10893c3a6dc16fb8.
+SHA256: 5556D97D7E937A371A04C8946B5809D205B605A8A59F1403FE5239D1A3A04CE3.
+Assinatura existente preservada, targetAPI36, verificações 16KB aprovadas.
+Relatório e caminhos: [PRONTIDAO_GOOGLE_PLAY.md](publicacao/PRONTIDAO_GOOGLE_PLAY.md).
+
+APK de homologação FIN-03 deve usar ba389d50 completo, não 32c8e30 isoladamente.
+A nova investigação contém apenas testes/documentação; nenhum APK foi gerado ou
+instalado nesta rodada. Instalação física e aceite final continuam condicionados.
+Não usar clean, uninstall ou limpeza de dados/sessão para homologar.
+
+## Manutenção e retenção
+
+Preservar assinatura privada fora do Git, AAB/APKs aprovados, evidências E17,
+backups e históricos. Não reconstruir ou excluir recursos antigos sem inventário e
+aprovação. Antes de recuperação/migration futura, confirmar destino e backup íntegro;
+aplicar somente após autorização específica. Esta ordem não autoriza essa execução.
+
+## Publicação Google Play
+
+Somente o PO executará uploads, testes de faixa, releases, envio para revisão e
+publicação. A equipe prepara artefatos e evidências. Contato, URLs legais, exclusão,
+declarações/ficha e requisitos aplicáveis da Console permanecem no relatório Play.
+Nenhum GO público decorre do build ou da resposta IA isoladamente.
