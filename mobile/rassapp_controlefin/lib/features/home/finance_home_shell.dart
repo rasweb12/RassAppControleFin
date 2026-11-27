@@ -564,6 +564,7 @@ class _FinanceHomeShellState extends State<FinanceHomeShell> {
         amount: input.amount,
         description: input.description,
         occurredAt: input.occurredAt,
+        status: input.status,
       ),
     );
   }
@@ -673,6 +674,7 @@ class _FinanceHomeShellState extends State<FinanceHomeShell> {
         amount: input.amount,
         description: input.description,
         occurredAt: input.occurredAt,
+        status: input.status,
       ),
     );
   }
@@ -1595,8 +1597,8 @@ class _TransactionsState extends State<_Transactions> {
         ),
         subtitle: Text(
           transfer && destinationName != null
-              ? '${sourceName ?? 'Origem'} -> $destinationName · ${_date(item.occurredAt)} · ${item.status}'
-              : '${_date(item.occurredAt)} · ${item.status}',
+              ? '${sourceName ?? 'Origem'} -> $destinationName · ${_date(item.occurredAt)} · ${item.statusLabel}'
+              : '${_date(item.occurredAt)} · ${item.statusLabel}',
         ),
         trailing: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -1808,7 +1810,7 @@ Future<_TransactionDetailAction?> _showTransactionDetails(
               ),
             ],
             _DetailRow(label: 'Data', value: _date(transaction.occurredAt)),
-            _DetailRow(label: 'Status', value: transaction.status),
+            _DetailRow(label: 'Status', value: transaction.statusLabel),
             if (canModify && transaction.status != 'Cancelled') ...[
               const SizedBox(height: 12),
               FilledButton.tonalIcon(
@@ -3017,10 +3019,12 @@ class _TransactionEditInput {
     required this.amount,
     required this.description,
     required this.occurredAt,
+    required this.status,
   });
   final num amount;
   final String description;
   final DateTime occurredAt;
+  final String status;
 }
 
 Future<_TransactionEditInput?> _showTransactionEditForm(
@@ -3047,6 +3051,14 @@ class _TransactionEditDialogState extends State<_TransactionEditDialog> {
   late final TextEditingController _amount;
   late final TextEditingController _description;
   late DateTime _occurredAt;
+  late String _status;
+  bool get _futureExpense =>
+      transactionStatusForDate(
+        widget.transaction.flow,
+        _occurredAt,
+        'Posted',
+      ) ==
+      'Pending';
 
   @override
   void initState() {
@@ -3059,6 +3071,8 @@ class _TransactionEditDialogState extends State<_TransactionEditDialog> {
     _description = TextEditingController(text: widget.transaction.description);
 
     _occurredAt = widget.transaction.occurredAt;
+    _status = widget.transaction.status;
+    if (_futureExpense) _status = 'Pending';
   }
 
   @override
@@ -3080,6 +3094,7 @@ class _TransactionEditDialogState extends State<_TransactionEditDialog> {
 
     setState(() {
       _occurredAt = chosen;
+      if (_futureExpense) _status = 'Pending';
     });
   }
 
@@ -3095,6 +3110,7 @@ class _TransactionEditDialogState extends State<_TransactionEditDialog> {
         amount: parsedAmount,
         description: _description.text.trim(),
         occurredAt: _occurredAt,
+        status: _status,
       ),
     );
   }
@@ -3107,6 +3123,18 @@ class _TransactionEditDialogState extends State<_TransactionEditDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (widget.transaction.flow == 'Expense')
+              SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  _futureExpense ? 'Despesa prevista' : 'Despesa paga',
+                ),
+                value: _status == 'Posted',
+                onChanged: _futureExpense
+                    ? null
+                    : (paid) =>
+                          setState(() => _status = paid ? 'Posted' : 'Pending'),
+              ),
             TextField(
               controller: _amount,
               autofocus: true,

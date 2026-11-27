@@ -36,12 +36,14 @@ class TransactionInput {
     required this.amount,
     required this.description,
     required this.occurredAt,
+    this.status = 'Posted',
   });
   final AccountSummary account;
   final CategorySummary category;
   final num amount;
   final String description;
   final DateTime occurredAt;
+  final String status;
 }
 
 class TransferInput {
@@ -410,6 +412,28 @@ class _TransactionFormState extends State<_TransactionForm> {
   late List<CategorySummary> _categories = List.of(widget.categories);
   bool _creatingCategory = false;
   DateTime _occurredAt = DateTime.now();
+  String _status = 'Posted';
+  bool get _futureExpense =>
+      transactionStatusForDate(widget.flow, _occurredAt, 'Posted') == 'Pending';
+
+  Widget _expenseBalanceNotice() {
+    final accounts = widget.accounts.where(
+      (account) => account.id == _accountId,
+    );
+    final amount = _number(_amount.text);
+    if (accounts.isEmpty || amount == null || amount <= 0) {
+      return const SizedBox.shrink();
+    }
+    final projected = accounts.first.balance - amount;
+    final formatted = projected.toStringAsFixed(2).replaceAll('.', ',');
+    final warning = projected < 0 ? 'Aviso: saldo insuficiente. ' : '';
+    final explanation = _status == 'Pending'
+        ? 'A despesa prevista ou pendente não altera o saldo realizado.'
+        : 'O pagamento respeita o limite da conta.';
+    return Text(
+      'Saldo projetado deste lançamento: R\$ $formatted. $warning$explanation',
+    );
+  }
 
   Future<void> _chooseOccurredAt() async {
     final chosen = await showDatePicker(
@@ -418,7 +442,12 @@ class _TransactionFormState extends State<_TransactionForm> {
       firstDate: DateTime(2000),
       lastDate: DateTime(DateTime.now().year + 30),
     );
-    if (chosen != null && mounted) setState(() => _occurredAt = chosen);
+    if (chosen != null && mounted) {
+      setState(() {
+        _occurredAt = chosen;
+        if (_futureExpense) _status = 'Pending';
+      });
+    }
   }
 
   @override
@@ -487,6 +516,7 @@ class _TransactionFormState extends State<_TransactionForm> {
       const SizedBox(height: 12),
       TextFormField(
         controller: _amount,
+        onChanged: (_) => setState(() {}),
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         decoration: const InputDecoration(labelText: 'Valor (R\$)'),
         validator: _positive,
@@ -497,6 +527,22 @@ class _TransactionFormState extends State<_TransactionForm> {
         icon: const Icon(Icons.calendar_today_outlined),
         label: Text('Data da transação: ${_dateLabel(_occurredAt)}'),
       ),
+      if (widget.flow == 'Expense') ...[
+        SwitchListTile.adaptive(
+          contentPadding: EdgeInsets.zero,
+          title: Text(_futureExpense ? 'Despesa prevista' : 'Despesa paga'),
+          subtitle: Text(
+            _futureExpense
+                ? 'Data futura: será registrada como prevista.'
+                : 'Desative para manter como pendente.',
+          ),
+          value: _status == 'Posted',
+          onChanged: _futureExpense
+              ? null
+              : (paid) => setState(() => _status = paid ? 'Posted' : 'Pending'),
+        ),
+        _expenseBalanceNotice(),
+      ],
       const SizedBox(height: 12),
       TextFormField(
         controller: _description,
@@ -519,6 +565,7 @@ class _TransactionFormState extends State<_TransactionForm> {
           amount: _number(_amount.text)!,
           description: _description.text.trim(),
           occurredAt: _occurredAt,
+          status: _status,
         ),
       );
     },

@@ -447,6 +447,17 @@ class FinancialNotificationSummary {
       );
 }
 
+String transactionStatusForDate(
+  String flow,
+  DateTime occurredAt,
+  String requestedStatus,
+) {
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  final day = DateTime(occurredAt.year, occurredAt.month, occurredAt.day);
+  return flow == 'Expense' && day.isAfter(today) ? 'Pending' : requestedStatus;
+}
+
 class TransactionSummary {
   const TransactionSummary({
     required this.id,
@@ -479,6 +490,15 @@ class TransactionSummary {
 
   bool get isTransfer =>
       entryType.toLowerCase() == 'transfer' || flow.toLowerCase() == 'transfer';
+
+  String get statusLabel {
+    if (flow != 'Expense') return status;
+    if (status == 'Posted') return 'Paga';
+    if (status == 'Cancelled') return 'Cancelada';
+    return transactionStatusForDate(flow, occurredAt, 'Posted') == 'Pending'
+        ? 'Prevista'
+        : 'Pendente';
+  }
 
   factory TransactionSummary.fromJson(Map<String, dynamic> json) =>
       TransactionSummary(
@@ -1398,7 +1418,13 @@ class FinanceRepository {
     required num amount,
     required String description,
     required DateTime occurredAt,
+    String status = 'Posted',
   }) async {
+    final transactionStatus = transactionStatusForDate(
+      category.flow,
+      occurredAt,
+      status,
+    );
     final operationId = _newOperationId();
     final occurredAtValue = _financialDayToUtc(occurredAt);
     final occurredAtJson = occurredAtValue.toIso8601String();
@@ -1414,7 +1440,7 @@ class FinanceRepository {
         'amount': amount,
         'currency': account.currency,
         'flow': category.flow,
-        'status': 'Posted',
+        'status': transactionStatus,
         'occurredAt': occurredAtJson,
         'description': description,
         'accountVersion': account.version,
@@ -1426,13 +1452,13 @@ class FinanceRepository {
         'amount': amount,
         'currency': account.currency,
         'flow': category.flow,
-        'status': 'Posted',
+        'status': transactionStatus,
         'occurredAt': occurredAtJson,
         'description': description,
         'version': 0,
       },
     );
-    if (result == FinanceWriteState.pending) {
+    if (result == FinanceWriteState.pending && transactionStatus == 'Posted') {
       final income = category.flow == 'Income' ? amount : 0;
       final expense = category.flow == 'Expense' ? amount : 0;
       await _adjustCachedAccount(
@@ -1528,6 +1554,7 @@ class FinanceRepository {
       await _cacheTransactionChange(tenantId, transaction, {
         'status': 'Cancelled',
       });
+      if (transaction.status != 'Posted') return result;
       final delta = transaction.flow == 'Income'
           ? -transaction.amount
           : transaction.amount;
@@ -1550,7 +1577,13 @@ class FinanceRepository {
     required num amount,
     required String description,
     required DateTime occurredAt,
+    String? status,
   }) async {
+    final transactionStatus = transactionStatusForDate(
+      transaction.flow,
+      occurredAt,
+      status ?? transaction.status,
+    );
     final operationId = _newOperationId();
     final result = await _writeOrQueue(
       tenantId: tenantId,
@@ -1564,7 +1597,7 @@ class FinanceRepository {
         'categoryId': transaction.categoryId,
         'amount': amount,
         'currency': transaction.currency,
-        'status': transaction.status,
+        'status': transactionStatus,
         'occurredAt': _financialDayToUtc(occurredAt).toIso8601String(),
         'description': description,
         'accountVersion': account.version,
@@ -1578,21 +1611,26 @@ class FinanceRepository {
     if (result == FinanceWriteState.pending) {
       await _cacheTransactionChange(tenantId, transaction, {
         'amount': amount,
+        'status': transactionStatus,
         'description': description,
         'occurredAt': _financialDayToUtc(occurredAt).toIso8601String(),
       });
-      final difference = amount - transaction.amount;
-      final balanceDelta = transaction.flow == 'Income'
-          ? difference
-          : -difference;
-      await _adjustCachedAccount(tenantId, account, balanceDelta);
-      await _applyPendingDashboard(
-        tenantId,
-        transaction.currency,
-        netWorthDelta: balanceDelta,
-        incomeDelta: transaction.flow == 'Income' ? difference : 0,
-        expenseDelta: transaction.flow == 'Expense' ? difference : 0,
-      );
+      final difference =
+          (transactionStatus == 'Posted' ? amount : 0) -
+          (transaction.status == 'Posted' ? transaction.amount : 0);
+      if (difference != 0) {
+        final balanceDelta = transaction.flow == 'Income'
+            ? difference
+            : -difference;
+        await _adjustCachedAccount(tenantId, account, balanceDelta);
+        await _applyPendingDashboard(
+          tenantId,
+          transaction.currency,
+          netWorthDelta: balanceDelta,
+          incomeDelta: transaction.flow == 'Income' ? difference : 0,
+          expenseDelta: transaction.flow == 'Expense' ? difference : 0,
+        );
+      }
     }
     return result;
   }
