@@ -63,77 +63,86 @@ void main() {
     expect(store.value, isNull);
   });
 
-  test('renews once and retries a protected read after an expired token response',
-      () async {
-    var tenantReads = 0;
-    var renewals = 0;
-    final store = MemorySessionStore(AuthSession.fromJson(freshSession()));
-    final controller = AuthController(
-      ApiClient(
-        client: MockClient((request) async {
-          if (request.url.path == '/api/v1/auth/renew') {
-            renewals++;
-            return http.Response(envelope(freshSession()), HttpStatus.ok);
-          }
+  test(
+    'renews once and retries a protected read after an expired token response',
+    () async {
+      var tenantReads = 0;
+      var renewals = 0;
+      final store = MemorySessionStore(AuthSession.fromJson(freshSession()));
+      final controller = AuthController(
+        ApiClient(
+          client: MockClient((request) async {
+            if (request.url.path == '/api/v1/auth/renew') {
+              renewals++;
+              return http.Response(envelope(freshSession()), HttpStatus.ok);
+            }
 
-          expect(request.url.path, '/api/v1/tenants');
-          tenantReads++;
-          if (tenantReads == 1) {
+            expect(request.url.path, '/api/v1/tenants');
+            tenantReads++;
+            if (tenantReads == 1) {
+              expect(request.headers['authorization'], 'Bearer fresh-access');
+              return http.Response(
+                '{"success":false,"data":null,"error":{"message":"Sessao expirada."}}',
+                HttpStatus.unauthorized,
+              );
+            }
+
             expect(request.headers['authorization'], 'Bearer fresh-access');
+            return http.Response(envelope(<String, dynamic>{}), HttpStatus.ok);
+          }),
+        ),
+        store,
+      );
+      await controller.restore();
+
+      await controller.getAuthenticated('/api/v1/tenants');
+
+      expect(tenantReads, 2);
+      expect(renewals, 1);
+    },
+  );
+
+  test(
+    'does not retry a financial post after an unauthorized response',
+    () async {
+      var posts = 0;
+      final store = MemorySessionStore(AuthSession.fromJson(freshSession()));
+      final controller = AuthController(
+        ApiClient(
+          client: MockClient((request) async {
+            if (request.url.path == '/api/v1/auth/renew') {
+              fail(
+                'A mutacao nao deve ser renovada nem repetida automaticamente.',
+              );
+            }
+
+            posts++;
             return http.Response(
               '{"success":false,"data":null,"error":{"message":"Sessao expirada."}}',
               HttpStatus.unauthorized,
             );
-          }
-
-          expect(request.headers['authorization'], 'Bearer fresh-access');
-          return http.Response(envelope(<String, dynamic>{}), HttpStatus.ok);
-        }),
-      ),
-      store,
-    );
-    await controller.restore();
-
-    await controller.getAuthenticated('/api/v1/tenants');
-
-    expect(tenantReads, 2);
-    expect(renewals, 1);
-  });
-
-  test('does not retry a financial post after an unauthorized response', () async {
-    var posts = 0;
-    final store = MemorySessionStore(AuthSession.fromJson(freshSession()));
-    final controller = AuthController(
-      ApiClient(
-        client: MockClient((request) async {
-          if (request.url.path == '/api/v1/auth/renew') {
-            fail('A mutacao nao deve ser renovada nem repetida automaticamente.');
-          }
-
-          posts++;
-          return http.Response(
-            '{"success":false,"data":null,"error":{"message":"Sessao expirada."}}',
-            HttpStatus.unauthorized,
-          );
-        }),
-      ),
-      store,
-    );
-    await controller.restore();
-
-    await expectLater(
-      controller.postAuthenticated('/api/v1/transactions', const {'amount': 10}),
-      throwsA(
-        isA<ApiException>().having(
-          (exception) => exception.failure,
-          'failure',
-          ApiFailure.unauthorized,
+          }),
         ),
-      ),
-    );
+        store,
+      );
+      await controller.restore();
 
-    expect(posts, 1);
-  });
+      await expectLater(
+        controller.postAuthenticated('/api/v1/transactions', const {
+          'amount': 10,
+        }),
+        throwsA(
+          isA<ApiException>().having(
+            (exception) => exception.failure,
+            'failure',
+            ApiFailure.unauthorized,
+          ),
+        ),
+      );
+
+      expect(posts, 1);
+    },
+  );
 }
 
 class MemorySessionStore extends SessionStore {

@@ -112,7 +112,8 @@ class OfflineFinanceStore {
     // A target portfolio is submitted as one atomic PUT but cached as several
     // allocations.  Keep all local rows while that command is pending; after
     // acknowledgement the next server snapshot replaces them normally.
-    final hasPendingTargetPortfolio = entityType == 'targetPortfolioAllocation' &&
+    final hasPendingTargetPortfolio =
+        entityType == 'targetPortfolioAllocation' &&
         pendingLocalIds.any(
           (row) =>
               row.entityType == 'targetPortfolioAllocation' &&

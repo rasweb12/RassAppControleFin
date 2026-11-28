@@ -338,7 +338,10 @@ void main() {
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
       expect(find.text('Despesa prevista'), findsOneWidget);
-      expect(tester.widget<SwitchListTile>(find.byType(SwitchListTile)).onChanged, isNull);
+      expect(
+        tester.widget<SwitchListTile>(find.byType(SwitchListTile)).onChanged,
+        isNull,
+      );
       await tester.ensureVisible(find.text('Registrar'));
       await tester.tap(find.text('Registrar'));
       await tester.pumpAndSettle();

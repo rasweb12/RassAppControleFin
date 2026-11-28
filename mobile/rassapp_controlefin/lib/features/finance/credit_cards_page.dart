@@ -77,9 +77,9 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
       await _load();
     } on ApiException catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error.message)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(error.message)));
       }
     } catch (_) {
       if (mounted) {
@@ -183,7 +183,9 @@ class _CreditCardDetailPageState extends State<CreditCardDetailPage> {
     });
     try {
       final cards = await widget.repository.creditCards(widget.tenantId);
-      final refreshedCard = cards.where((item) => item.id == _card.id).firstOrNull;
+      final refreshedCard = cards
+          .where((item) => item.id == _card.id)
+          .firstOrNull;
       final invoices = await widget.repository.creditCardInvoices(
         tenantId: widget.tenantId,
         cardId: _card.id,
@@ -376,9 +378,9 @@ class _CreditCardDetailPageState extends State<CreditCardDetailPage> {
       await _load();
     } on ApiException catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error.message)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(error.message)));
       }
     } catch (_) {
       if (mounted) {
@@ -400,9 +402,7 @@ class _CreditCardDetailPageState extends State<CreditCardDetailPage> {
           onPressed: _maintainCard,
           tooltip: _card.archived ? 'Reativar cartão' : 'Arquivar cartão',
           icon: Icon(
-            _card.archived
-                ? Icons.unarchive_outlined
-                : Icons.archive_outlined,
+            _card.archived ? Icons.unarchive_outlined : Icons.archive_outlined,
           ),
         ),
       ],
@@ -454,7 +454,9 @@ class _CreditCardDetailPageState extends State<CreditCardDetailPage> {
                             mainAxisSize: MainAxisSize.min,
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
-                              Text(_money(invoice.openAmount, invoice.currency)),
+                              Text(
+                                _money(invoice.openAmount, invoice.currency),
+                              ),
                               SizedBox(
                                 height: 36,
                                 child: TextButton(

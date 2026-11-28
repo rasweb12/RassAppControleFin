@@ -604,7 +604,15 @@ class _GoalFormState extends State<_GoalForm> {
   DateTime? _targetDate;
 
   @override
-  void initState() { super.initState(); final initial = widget.initial; if (initial != null) { _name.text = initial.name; _targetAmount.text = initial.targetAmount.toString(); _targetDate = initial.targetDate; } }
+  void initState() {
+    super.initState();
+    final initial = widget.initial;
+    if (initial != null) {
+      _name.text = initial.name;
+      _targetAmount.text = initial.targetAmount.toString();
+      _targetDate = initial.targetDate;
+    }
+  }
 
   @override
   void dispose() {

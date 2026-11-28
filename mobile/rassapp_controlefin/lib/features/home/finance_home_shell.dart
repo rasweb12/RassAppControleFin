@@ -402,9 +402,13 @@ class _FinanceHomeShellState extends State<FinanceHomeShell> {
               TextButton.icon(
                 onPressed: () {
                   Navigator.pop(context);
-                  Navigator.of(this.context).push<void>(MaterialPageRoute(
-                    builder: (_) => AccountPrivacyPage(authController: widget.authController),
-                  ));
+                  Navigator.of(this.context).push<void>(
+                    MaterialPageRoute(
+                      builder: (_) => AccountPrivacyPage(
+                        authController: widget.authController,
+                      ),
+                    ),
+                  );
                 },
                 icon: const Icon(Icons.privacy_tip_outlined),
                 label: const Text('Privacidade e exclusão'),

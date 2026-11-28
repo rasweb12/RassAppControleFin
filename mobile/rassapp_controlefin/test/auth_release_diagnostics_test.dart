@@ -7,10 +7,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:rassapp_controlefin/core/network/api_client.dart';
+import 'package:rassapp_controlefin/core/config/app_config.dart';
 
 void main() {
   const canary = 'private@example.invalid/password-token-cookie';
   const correlation = '0HNQ0182PQ1SV:00000001';
+  const expectedEnvironment = String.fromEnvironment(
+    'E17_EXPECTED_ENVIRONMENT',
+    defaultValue: 'unknown/unconfigured',
+  );
   final events = <Map<String, dynamic>>[];
   final rawMessages = <String>[];
   late DebugPrintCallback originalPrint;
@@ -62,7 +67,10 @@ void main() {
         final client = ApiClient(
           client: MockClient((request) async {
             expect(request.url.scheme, 'https');
-            expect(request.url.host, 'rassappcontrolefin-1.onrender.com');
+            expect(
+              request.url,
+              AppConfig.apiBaseUri.resolve('/api/v1/auth/$operation'),
+            );
             expect(request.url.path, '/api/v1/auth/$operation');
             expect(jsonDecode(request.body), {
               'email': canary,
@@ -93,9 +101,7 @@ void main() {
         ]);
         expect(events.every((e) => e['operation'] == operation), isTrue);
         expect(
-          events.every(
-            (e) => e['environment'] == 'production/production-https',
-          ),
+          events.every((e) => e['environment'] == expectedEnvironment),
           isTrue,
         );
         expect(events.last['httpStatus'], 200);

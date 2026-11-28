@@ -82,13 +82,13 @@ class _PortfolioDraft {
   bool get isPendingLocal => id?.startsWith('local-') ?? false;
 
   _PortfolioDraft copyWith({double? weight}) => _PortfolioDraft(
-        id: id,
-        investmentAssetId: investmentAssetId,
-        key: key,
-        assetClass: assetClass,
-        weight: weight ?? this.weight,
-        version: version,
-      );
+    id: id,
+    investmentAssetId: investmentAssetId,
+    key: key,
+    assetClass: assetClass,
+    weight: weight ?? this.weight,
+    version: version,
+  );
 
   TargetPortfolioAllocationSummary toSummary() =>
       TargetPortfolioAllocationSummary(
@@ -147,15 +147,20 @@ class _PayYourselfFirstPageState extends State<PayYourselfFirstPage> {
   }
 
   double _readMoney(TextEditingController controller) =>
-      double.tryParse(controller.text.replaceAll('.', '').replaceAll(',', '.')) ?? 0;
+      double.tryParse(
+        controller.text.replaceAll('.', '').replaceAll(',', '.'),
+      ) ??
+      0;
 
-  PayYourselfFirstProjection get _projection => PayYourselfFirstProjection.calculate(
+  PayYourselfFirstProjection get _projection =>
+      PayYourselfFirstProjection.calculate(
         expectedIncome: _readMoney(_expectedIncome),
         receivedIncome: _readMoney(_receivedIncome),
         essentialObligations: _readMoney(_essentialObligations),
         rate: _rate,
         allocationWeights: {
-          for (final allocation in _portfolio) allocation.key: allocation.weight,
+          for (final allocation in _portfolio)
+            allocation.key: allocation.weight,
         },
       );
 
@@ -164,31 +169,31 @@ class _PayYourselfFirstPageState extends State<PayYourselfFirstPage> {
       _portfolio.fold(0, (total, allocation) => total + allocation.weight);
 
   static List<_PortfolioDraft> _defaultPortfolio() => const [
-        _PortfolioDraft(
-          id: null,
-          investmentAssetId: null,
-          key: 'Reserva e renda fixa',
-          assetClass: 'FixedIncome',
-          weight: 70,
-          version: null,
-        ),
-        _PortfolioDraft(
-          id: null,
-          investmentAssetId: null,
-          key: 'Fundos imobiliários',
-          assetClass: 'RealEstateFund',
-          weight: 20,
-          version: null,
-        ),
-        _PortfolioDraft(
-          id: null,
-          investmentAssetId: null,
-          key: 'Renda variável',
-          assetClass: 'Equity',
-          weight: 10,
-          version: null,
-        ),
-      ];
+    _PortfolioDraft(
+      id: null,
+      investmentAssetId: null,
+      key: 'Reserva e renda fixa',
+      assetClass: 'FixedIncome',
+      weight: 70,
+      version: null,
+    ),
+    _PortfolioDraft(
+      id: null,
+      investmentAssetId: null,
+      key: 'Fundos imobiliários',
+      assetClass: 'RealEstateFund',
+      weight: 20,
+      version: null,
+    ),
+    _PortfolioDraft(
+      id: null,
+      investmentAssetId: null,
+      key: 'Renda variável',
+      assetClass: 'Equity',
+      weight: 10,
+      version: null,
+    ),
+  ];
 
   @override
   void initState() {
@@ -203,7 +208,8 @@ class _PayYourselfFirstPageState extends State<PayYourselfFirstPage> {
         widget.repository.targetPortfolio(widget.tenantId),
       ]);
       final plan = values[0] as PayYourselfFirstPlanSummary?;
-      final targetPortfolio = values[1] as List<TargetPortfolioAllocationSummary>;
+      final targetPortfolio =
+          values[1] as List<TargetPortfolioAllocationSummary>;
       if (!mounted) return;
       setState(() {
         _plan = plan;
@@ -235,14 +241,18 @@ class _PayYourselfFirstPageState extends State<PayYourselfFirstPage> {
     if (_portfolioPending) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('A distribuição aguarda sincronização antes de uma nova alteração.'),
+          content: Text(
+            'A distribuição aguarda sincronização antes de uma nova alteração.',
+          ),
         ),
       );
       return;
     }
     if ((_portfolioTotal - 100).abs() > .001) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('A distribuição deve totalizar exatamente 100%.')),
+        const SnackBar(
+          content: Text('A distribuição deve totalizar exatamente 100%.'),
+        ),
       );
       return;
     }
@@ -265,12 +275,16 @@ class _PayYourselfFirstPageState extends State<PayYourselfFirstPage> {
       await _load();
     } on ApiException catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(error.message)));
       }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Não foi possível salvar a distribuição.')),
+          const SnackBar(
+            content: Text('Não foi possível salvar a distribuição.'),
+          ),
         );
       }
     } finally {
@@ -367,9 +381,9 @@ class _PayYourselfFirstPageState extends State<PayYourselfFirstPage> {
           );
         }
       } else if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error.message)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(error.message)));
       }
     } catch (_) {
       if (mounted) {
@@ -447,26 +461,62 @@ class _PayYourselfFirstPageState extends State<PayYourselfFirstPage> {
             ],
           ),
           const SizedBox(height: 24),
-          Text('Simulação mensal', style: Theme.of(context).textTheme.titleLarge),
-          const Text('Informe valores para receber uma sugestão. Isto não registra uma receita nem movimenta dinheiro.'),
-          TextField(controller: _expectedIncome, keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(labelText: 'Renda prevista', prefixText: 'R\$ '), onChanged: (_) => setState(() {})),
-          TextField(controller: _receivedIncome, keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(labelText: 'Renda recebida', prefixText: 'R\$ '), onChanged: (_) => setState(() {})),
-          TextField(controller: _essentialObligations, keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(labelText: 'Obrigações essenciais e vencidas', prefixText: 'R\$ '), onChanged: (_) => setState(() {})),
+          Text(
+            'Simulação mensal',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const Text(
+            'Informe valores para receber uma sugestão. Isto não registra uma receita nem movimenta dinheiro.',
+          ),
+          TextField(
+            controller: _expectedIncome,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: const InputDecoration(
+              labelText: 'Renda prevista',
+              prefixText: 'R\$ ',
+            ),
+            onChanged: (_) => setState(() {}),
+          ),
+          TextField(
+            controller: _receivedIncome,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: const InputDecoration(
+              labelText: 'Renda recebida',
+              prefixText: 'R\$ ',
+            ),
+            onChanged: (_) => setState(() {}),
+          ),
+          TextField(
+            controller: _essentialObligations,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: const InputDecoration(
+              labelText: 'Obrigações essenciais e vencidas',
+              prefixText: 'R\$ ',
+            ),
+            onChanged: (_) => setState(() {}),
+          ),
           const SizedBox(height: 12),
-          Text('Base considerada: R\$ ${projection.incomeBasis.toStringAsFixed(2)}'),
-          Text('Reserva sugerida: R\$ ${projection.suggestedReserve.toStringAsFixed(2)}'),
+          Text(
+            'Base considerada: R\$ ${projection.incomeBasis.toStringAsFixed(2)}',
+          ),
+          Text(
+            'Reserva sugerida: R\$ ${projection.suggestedReserve.toStringAsFixed(2)}',
+          ),
           for (final item in projection.distribution.entries)
             Text('${item.key}: R\$ ${item.value.toStringAsFixed(2)}'),
           if (!projection.isAffordable)
-            const Padding(padding: EdgeInsets.only(top: 8), child: Text(
-              'Atenção: a reserva sugerida compromete obrigações essenciais. Ajuste o percentual ou priorize as contas.',
-              style: TextStyle(color: Colors.red),
-            )),
+            const Padding(
+              padding: EdgeInsets.only(top: 8),
+              child: Text(
+                'Atenção: a reserva sugerida compromete obrigações essenciais. Ajuste o percentual ou priorize as contas.',
+                style: TextStyle(color: Colors.red),
+              ),
+            ),
           const SizedBox(height: 24),
-          Text('Distribuição planejada', style: Theme.of(context).textTheme.titleLarge),
+          Text(
+            'Distribuição planejada',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
           const Text(
             'Define como a reserva sugerida será distribuída. Salvar esta configuração não realiza investimento, transferência ou pagamento.',
           ),
@@ -475,7 +525,9 @@ class _PayYourselfFirstPageState extends State<PayYourselfFirstPage> {
               key: ValueKey('portfolio-weight-${_portfolio[index].key}'),
               initialValue: _portfolio[index].weight.toStringAsFixed(2),
               enabled: !_savingDistribution && !_portfolioPending,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               decoration: InputDecoration(
                 labelText: _portfolio[index].key,
                 suffixText: '%',
@@ -484,7 +536,9 @@ class _PayYourselfFirstPageState extends State<PayYourselfFirstPage> {
                 final weight = double.tryParse(value.replaceAll(',', '.'));
                 if (weight == null || weight < 0) return;
                 setState(() {
-                  _portfolio[index] = _portfolio[index].copyWith(weight: weight);
+                  _portfolio[index] = _portfolio[index].copyWith(
+                    weight: weight,
+                  );
                 });
               },
             ),
@@ -503,7 +557,9 @@ class _PayYourselfFirstPageState extends State<PayYourselfFirstPage> {
                 ? null
                 : _saveDistribution,
             child: Text(
-              _savingDistribution ? 'Salvando distribuição...' : 'Salvar distribuição',
+              _savingDistribution
+                  ? 'Salvando distribuição...'
+                  : 'Salvar distribuição',
             ),
           ),
           const SizedBox(height: 24),

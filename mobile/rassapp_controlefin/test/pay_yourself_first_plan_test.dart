@@ -19,20 +19,23 @@ void main() {
     expect(plan.version, 2);
   });
 
-  test('calculates a non-mutating monthly suggestion and protects obligations', () {
-    final projection = PayYourselfFirstProjection.calculate(
-      expectedIncome: 5000,
-      receivedIncome: 4500,
-      essentialObligations: 3800,
-      rate: .2,
-    );
+  test(
+    'calculates a non-mutating monthly suggestion and protects obligations',
+    () {
+      final projection = PayYourselfFirstProjection.calculate(
+        expectedIncome: 5000,
+        receivedIncome: 4500,
+        essentialObligations: 3800,
+        rate: .2,
+      );
 
-    expect(projection.incomeBasis, 4500);
-    expect(projection.suggestedReserve, 900);
-    expect(projection.balanceAfterObligations, -200);
-    expect(projection.isAffordable, isFalse);
-    expect(projection.distribution.values.reduce((a, b) => a + b), 900);
-  });
+      expect(projection.incomeBasis, 4500);
+      expect(projection.suggestedReserve, 900);
+      expect(projection.balanceAfterObligations, -200);
+      expect(projection.isAffordable, isFalse);
+      expect(projection.distribution.values.reduce((a, b) => a + b), 900);
+    },
+  );
 
   test('uses the persisted allocation weights without creating movement', () {
     final projection = PayYourselfFirstProjection.calculate(

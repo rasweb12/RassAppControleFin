@@ -7,7 +7,9 @@ abstract final class AppConfig {
   // Tests may construct HTTP clients without a real endpoint. This inert URL
   // avoids directing an unconfigured binary to Production.
   static final Uri apiBaseUri = Uri.parse(
-    _apiBaseUrl.isEmpty ? 'https://configuration-required.invalid' : _apiBaseUrl,
+    _apiBaseUrl.isEmpty
+        ? 'https://configuration-required.invalid'
+        : _apiBaseUrl,
   );
 
   static bool get isConfigured =>
@@ -29,7 +31,9 @@ abstract final class AppConfig {
     }
     if (uri.scheme == 'https') return true;
     return uri.scheme == 'http' &&
-        (uri.host == '10.0.2.2' || uri.host == '127.0.0.1' || uri.host == 'localhost');
+        (uri.host == '10.0.2.2' ||
+            uri.host == '127.0.0.1' ||
+            uri.host == 'localhost');
   }
 
   static const requestTimeout = Duration(seconds: 20);
