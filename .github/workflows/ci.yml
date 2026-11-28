@@ -1,7 +1,7 @@
 name: Foundation and PostgreSQL CI
 on:
   push:
-    branches: [main]
+    branches: [main, validation]
   pull_request:
 permissions:
   contents: read
@@ -22,7 +22,7 @@ jobs:
       - run: dart format --output=none --set-exit-if-changed .
       - run: flutter analyze
       - run: flutter test
-      - run: flutter build apk --debug
+      - run: flutter build apk --debug --flavor homologation --dart-define=API_BASE_URL=http://10.0.2.2:5080
   server:
     runs-on: ubuntu-latest
     services:
@@ -38,9 +38,7 @@ jobs:
           --health-cmd "pg_isready -U postgres -d rass_sprint1_tests"
           --health-interval 5s --health-timeout 5s --health-retries 10
     env:
-      # Credentials only for this ephemeral localhost CI service, never production.
-      RASS_DB_TEST_ADMIN: Host=localhost;Port=5432;Database=rass_sprint1_tests;Username=postgres;Password=ci_ephemeral_database_only
-      RASS_DB_TEST_RUNTIME: Host=localhost;Port=5432;Database=rass_sprint1_tests;Username=rass_app_runtime;Password=ci_ephemeral_runtime_only
+      Gemini__Enabled: 'false'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
@@ -48,6 +46,62 @@ jobs:
           global-json-file: global.json
       - run: dotnet restore RassAppControleFin.slnx --locked-mode
       - run: dotnet build RassAppControleFin.slnx --no-restore -c Release
+      - name: Configure disposable PostgreSQL with TLS and restricted roles
+        env:
+          POSTGRES_CONTAINER_ID: ${{ job.services.postgres.id }}
+          PGPASSWORD: ci_ephemeral_database_only
+        run: |
+          set -euo pipefail
+          cert_dir="$RUNNER_TEMP/rass-postgres"
+          mkdir -p "$cert_dir"
+          openssl req -new -x509 -nodes -newkey rsa:2048 -days 2 -keyout "$cert_dir/server.key" -out "$cert_dir/server.crt" -subj '/CN=localhost' -addext 'subjectAltName=DNS:localhost,IP:127.0.0.1' 2>/dev/null
+          docker cp "$cert_dir/server.crt" "$POSTGRES_CONTAINER_ID:/tmp/rass-server.crt"
+          docker cp "$cert_dir/server.key" "$POSTGRES_CONTAINER_ID:/tmp/rass-server.key"
+          docker exec -u root "$POSTGRES_CONTAINER_ID" sh -c 'chown postgres:postgres /tmp/rass-server.crt /tmp/rass-server.key && chmod 600 /tmp/rass-server.key'
+          docker exec -u postgres "$POSTGRES_CONTAINER_ID" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c "ALTER SYSTEM SET ssl_cert_file='/tmp/rass-server.crt'"
+          docker exec -u postgres "$POSTGRES_CONTAINER_ID" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c "ALTER SYSTEM SET ssl_key_file='/tmp/rass-server.key'"
+          docker exec -u postgres "$POSTGRES_CONTAINER_ID" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c "ALTER SYSTEM SET ssl='on'"
+          docker exec -u postgres "$POSTGRES_CONTAINER_ID" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c 'SELECT pg_reload_conf()'
+          export PGSSLMODE=verify-full PGSSLROOTCERT="$cert_dir/server.crt"
+          for attempt in 1 2 3 4 5; do
+            if psql -h 127.0.0.1 -U postgres -d rass_sprint1_tests -v ON_ERROR_STOP=1 -c 'SELECT 1'; then break; fi
+            if [ "$attempt" = 5 ]; then exit 1; fi
+            sleep 1
+          done
+          owner_pw=$(openssl rand -hex 24)
+          runtime_pw=$(openssl rand -hex 24)
+          platform_pw=$(openssl rand -hex 24)
+          echo "::add-mask::$owner_pw"
+          echo "::add-mask::$runtime_pw"
+          echo "::add-mask::$platform_pw"
+          psql -h 127.0.0.1 -U postgres -d rass_sprint1_tests -v ON_ERROR_STOP=1 <<SQL
+          CREATE ROLE neondb_owner LOGIN NOSUPERUSER CREATEDB CREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS PASSWORD '$owner_pw';
+          CREATE ROLE rass_app_runtime_v2 LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS PASSWORD '$runtime_pw';
+          CREATE ROLE rass_platform_admin_v1 LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS PASSWORD '$platform_pw';
+          CREATE ROLE neon_superuser NOLOGIN NOINHERIT;
+          CREATE ROLE rass_platform_executor_owner_v1 NOLOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+          GRANT rass_platform_executor_owner_v1 TO neondb_owner WITH ADMIN TRUE, INHERIT FALSE, SET FALSE;
+          ALTER DATABASE rass_sprint1_tests OWNER TO neondb_owner;
+          SET ROLE neondb_owner;
+          GRANT rass_platform_executor_owner_v1 TO neondb_owner WITH INHERIT FALSE, SET TRUE;
+          SQL
+          echo "PGSSLMODE=verify-full" >> "$GITHUB_ENV"
+          echo "PGSSLROOTCERT=$cert_dir/server.crt" >> "$GITHUB_ENV"
+          echo "RASS_CI_MIGRATIONS_PASSWORD=$owner_pw" >> "$GITHUB_ENV"
+          echo "RASS_MIGRATIONS_CONNECTION=Host=127.0.0.1;Port=5432;Database=rass_sprint1_tests;Username=neondb_owner;Password=$owner_pw;SSL Mode=VerifyFull;Root Certificate=$cert_dir/server.crt;Include Error Detail=false;Log Parameters=false" >> "$GITHUB_ENV"
+          echo "RASS_DB_TEST_ADMIN=Host=127.0.0.1;Port=5432;Database=rass_sprint1_tests;Username=postgres;Password=ci_ephemeral_database_only;SSL Mode=VerifyFull;Root Certificate=$cert_dir/server.crt;Include Error Detail=false;Log Parameters=false" >> "$GITHUB_ENV"
+          echo "RASS_DB_TEST_RUNTIME=Host=127.0.0.1;Port=5432;Database=rass_sprint1_tests;Username=rass_app_runtime_v2;Password=$runtime_pw;SSL Mode=VerifyFull;Root Certificate=$cert_dir/server.crt;Include Error Detail=false;Log Parameters=false" >> "$GITHUB_ENV"
+          echo "RASS_DB_TEST_PLATFORM_ADMIN=Host=127.0.0.1;Port=5432;Database=rass_sprint1_tests;Username=rass_platform_admin_v1;Password=$platform_pw;SSL Mode=VerifyFull;Root Certificate=$cert_dir/server.crt;Include Error Detail=false;Log Parameters=false" >> "$GITHUB_ENV"
+      - run: dotnet tool restore
+      - name: Apply migrations only to disposable CI database
+        run: |
+          set -euo pipefail
+          export PGPASSWORD="$RASS_CI_MIGRATIONS_PASSWORD"
+          dotnet ef database update 20261101052030_PlatformRbacFoundation --project src/RassAppControleFin.Infrastructure --startup-project src/RassAppControleFin.Infrastructure --configuration Release --no-build
+          psql -h 127.0.0.1 -U neondb_owner -d rass_sprint1_tests -v ON_ERROR_STOP=1 -c 'GRANT USAGE, CREATE ON SCHEMA app TO rass_platform_executor_owner_v1'
+          dotnet ef database update 20261102010000_PlatformAdministrationHardening --project src/RassAppControleFin.Infrastructure --startup-project src/RassAppControleFin.Infrastructure --configuration Release --no-build
+          psql -h 127.0.0.1 -U neondb_owner -d rass_sprint1_tests -v ON_ERROR_STOP=1 -c 'GRANT rass_platform_executor_owner_v1 TO neondb_owner WITH INHERIT FALSE, SET TRUE'
+          dotnet ef database update --project src/RassAppControleFin.Infrastructure --startup-project src/RassAppControleFin.Infrastructure --configuration Release --no-build
       - run: dotnet test RassAppControleFin.slnx --no-build --no-restore -c Release --filter "Category!=LiveAuth"
       - run: pwsh ./scripts/Check-Dependencies.ps1
       - run: pwsh ./scripts/Test-SecretHygiene.ps1
