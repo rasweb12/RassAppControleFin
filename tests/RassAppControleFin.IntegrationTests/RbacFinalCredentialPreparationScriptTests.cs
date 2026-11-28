@@ -46,7 +46,12 @@ public sealed class RbacFinalCredentialPreparationScriptTests : IDisposable
         var result = await InvokeAsync(environment);
 
         Assert.NotEqual(0, result.ExitCode);
-        Assert.Contains("RASS_DB_TEST_RUNTIME could not be read", result.Error, StringComparison.Ordinal);
+        // PowerShell 7 on Linux renders ANSI colors and wrapped error gutters.
+        // Compare the same diagnostic after presentation-only normalization.
+        var diagnostic = System.Text.RegularExpressions.Regex.Replace(result.Error, @"\x1B\[[0-?]*[ -/]*[@-~]", string.Empty);
+        diagnostic = System.Text.RegularExpressions.Regex.Replace(diagnostic, @"\s*\|\s*", " ");
+        diagnostic = System.Text.RegularExpressions.Regex.Replace(diagnostic, @"\s+", " ");
+        Assert.Contains("RASS_DB_TEST_RUNTIME could not be read", diagnostic, StringComparison.Ordinal);
         Assert.DoesNotContain("Password=", result.Error, StringComparison.OrdinalIgnoreCase);
     }
 
