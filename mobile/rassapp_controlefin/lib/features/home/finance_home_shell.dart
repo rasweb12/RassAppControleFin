@@ -1851,31 +1851,8 @@ Future<_TransactionDetailAction?> _showTransactionDetails(
               const SizedBox(height: 12),
               OutlinedButton.icon(
                 onPressed: () async {
-                  final confirmed = await showDialog<bool>(
-                    context: context,
-                    useRootNavigator: true,
-                    builder: (dialog) => AlertDialog(
-                      title: const Text('Estornar lançamento?'),
-                      content: const Text(
-                        'O valor será estornado e o histórico será preservado.',
-                      ),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.of(
-                            dialog,
-                            rootNavigator: true,
-                          ).pop(false),
-                          child: const Text('Voltar'),
-                        ),
-                        FilledButton(
-                          onPressed: () => Navigator.of(
-                            dialog,
-                            rootNavigator: true,
-                          ).pop(true),
-                          child: const Text('Voltar'),
-                        ),
-                      ],
-                    ),
+                  final confirmed = await showTransactionReversalConfirmation(
+                    context,
                   );
                   if (confirmed == true) {
                     if (context.mounted) {

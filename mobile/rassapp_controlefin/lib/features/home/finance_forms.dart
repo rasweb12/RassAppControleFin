@@ -854,3 +854,27 @@ String? _positive(String? value) =>
     _number(value) == null || _number(value)! <= 0
     ? 'Informe um valor maior que zero.'
     : null;
+
+Future<bool?> showTransactionReversalConfirmation(BuildContext context) =>
+    showDialog<bool>(
+      context: context,
+      useRootNavigator: true,
+      builder: (dialog) => AlertDialog(
+        title: const Text('Estornar lançamento?'),
+        content: const Text(
+          'O valor será estornado e o histórico será preservado.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () =>
+                Navigator.of(dialog, rootNavigator: true).pop(false),
+            child: const Text('Voltar'),
+          ),
+          FilledButton(
+            onPressed: () =>
+                Navigator.of(dialog, rootNavigator: true).pop(true),
+            child: const Text('Estornar'),
+          ),
+        ],
+      ),
+    );
