@@ -147,6 +147,7 @@ app.UseAuthorization();
 app.UseRateLimiter();
 app.MapIdentity();
 app.MapAccountDeletionRequests();
+app.MapLegalPages();
 app.MapFinance();
 app.MapSync();
 app.MapAi();

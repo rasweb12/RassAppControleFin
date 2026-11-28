@@ -15,4 +15,8 @@
     <ProjectReference Include="../RassAppControleFin.Infrastructure/RassAppControleFin.Infrastructure.csproj" />
     <ProjectReference Include="../RassAppControleFin.Contracts/RassAppControleFin.Contracts.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="../../docs/publicacao/pages/privacidade.html" LogicalName="RassAppControleFin.PrivacyPolicy.html" />
+    <EmbeddedResource Include="../../docs/publicacao/pages/exclusao.html" LogicalName="RassAppControleFin.AccountDeletion.html" />
+  </ItemGroup>
 </Project>
