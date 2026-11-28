@@ -83,3 +83,19 @@ exclusão local, com status Pending e sem apagar dados; páginas legais em rascu
 A exclusão efetiva e a validação integrada continuam pendentes. Nenhuma mudança de
 main, banco/infraestrutura, instalação ou publicação foi executada. O AAB ba389d50
 permanece preservado e não inclui a implementação nova ainda em revisão.
+
+## Exclusão de conta — preparação local autorizada em 27/11/2026
+
+Inventário, matriz de retenção, estados, limites de segurança e evidências em
+[ACCOUNT_DELETION_PROCESSOR.md](privacy/ACCOUNT_DELETION_PROCESSOR.md).
+Processador separado da API, checkpoints e integração de provedor preparados;
+47/47 testes em memória aprovados após correção DevSecOps e build API Release sem avisos/erros.
+Journal PostgreSQL desabilitado e SQL somente para revisão, sem migration EF registrada.
+Apagamento real, bloqueio de sessões, persistência/RLS e provedor continuam sem homologação.
+Nenhuma operação real de exclusão, banco, Auth, infraestrutura ou Android foi executada.
+Determinação mais recente: NÃO excluir nenhuma branch Git; todas preservadas.
+MVP e publicação permanecem NO-GO; não confundir recibo Pending com exclusão concluída.
+Correção DevSecOps local: RestoreProtected com escrita e confirmação antes do primeiro
+apagamento; barreiras de operações/restauração preparadas; posse validada nos efeitos
+simulados; retomada com novas instâncias e snapshots testada. API/provedor reais não
+integrados. Execução da exclusão e migrations permanecem bloqueadas; nenhum commit criado.
