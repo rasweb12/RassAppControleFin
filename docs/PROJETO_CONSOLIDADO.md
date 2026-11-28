@@ -3,6 +3,18 @@
 Referência de 27/11/2026. **MVP NO-GO; publicação manual exclusiva do PO.**
 Documento central de referências; os históricos permanecem preservados.
 
+
+## Diretriz vigente — 28/11/2026
+
+A autorização de finalização do PO substitui as suspensões operacionais históricas abaixo.
+Push/merge/deploy e operações necessárias estão autorizados com validação de integridade.
+Nunca excluir branches Neon nem operar a Play Console. Preservar dados e backups recuperáveis.
+Evidências atuais: [FINALIZACAO_20261128.md](homologacao/FINALIZACAO_20261128.md).
+Production recebeu a migration 22 transacionalmente: 14 contas e digest preservados, snapshot
+snap-muddy-wind-b6kzjsw4 disponível. Regressão local PostgreSQL 100/100; HTTP 22/22.
+FIN-04 exige reconciliação com o total original confirmado pelo PO, sem reparo automático.
+Contato de privacidade: rasscontrolefinanceiro@gmail.com. Exclusão efetiva e Android pendentes.
+Os trechos seguintes registram decisões anteriores e não revogam esta diretriz atual.
 ## Código e arquitetura
 
 - Flutter/Dart em mobile/rassapp_controlefin; Android production, homologation e e2e.

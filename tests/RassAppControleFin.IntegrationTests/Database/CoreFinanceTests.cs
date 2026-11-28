@@ -87,11 +87,26 @@ public sealed class CoreFinanceTests(PostgresFixture fixture)
         Assert.Single(firstPage.Value.Changes);
         Assert.True(firstPage.Value.HasMore);
 
-        var marker = firstPage.Value.Changes.Single();
-        var secondPage = await aliceStore.PullAsync(marker.OccurredAt, marker.CursorId, 10, default);
-        Assert.True(secondPage.IsSuccess, secondPage.Error?.Code);
-        var returnedIds = firstPage.Value.Changes.Concat(secondPage.Value.Changes)
-            .Select(change => change.ResourceId).ToHashSet();
+        // Other cases may commit scoped outbox rows within the same second.
+        // Consume every cursor page; two pages are not a complete pull contract.
+        var returnedIds = new HashSet<Guid>();
+        var seenCursors = new HashSet<Guid>();
+        var page = firstPage.Value;
+        for (var pageNumber = 0; ; pageNumber++)
+        {
+            Assert.True(pageNumber < 1000, "Sync cursor did not terminate.");
+            foreach (var change in page.Changes)
+            {
+                Assert.True(seenCursors.Add(change.CursorId), "Sync cursor repeated an event.");
+                returnedIds.Add(change.ResourceId);
+            }
+            if (!page.HasMore) break;
+            Assert.NotEmpty(page.Changes);
+            var marker = page.Changes.Last();
+            var next = await aliceStore.PullAsync(marker.OccurredAt, marker.CursorId, 10, default);
+            Assert.True(next.IsSuccess, next.Error?.Code);
+            page = next.Value;
+        }
         Assert.Contains(firstAccount.Value.ResourceId, returnedIds);
         Assert.Contains(secondAccount.Value.ResourceId, returnedIds);
 

@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using RassAppControleFin.Application.Abstractions.Persistence;
@@ -23,7 +24,20 @@ public sealed class FinanceAiContextReadTests(PostgresFixture fixture)
     public async Task Snapshot_separates_posted_history_from_pending_forecasts_and_hides_other_users()
     {
         await using var db = fixture.CreateContext();
-        var user = new FinanceUser(DevelopmentSeed.Alice);
+        // This test asserts exact monthly totals. Use a unique database-only fixture
+        // identity so repeated runs cannot aggregate another run's transactions.
+        var subject = "ai-snapshot-" + Guid.NewGuid().ToString("N");
+        var profileId = Guid.NewGuid();
+        await using (var admin = fixture.CreateAdminContext())
+        {
+            await admin.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO app."TenantMemberships" ("TenantId","UserId","Role","IsActive","IsPersonal","CreatedAt")
+                VALUES ({DevelopmentSeed.TenantA},{subject},'User',true,false,now());
+                INSERT INTO app."UserProfiles" ("TenantId","Id","UserId","DisplayName","CreatedAt","Version")
+                VALUES ({DevelopmentSeed.TenantA},{profileId},{subject},'Synthetic AI snapshot',now(),1);
+                """);
+        }
+        var user = new FinanceUser(subject);
         var tenant = new TestTenant(DevelopmentSeed.TenantA);
         var factory = new FinanceUnitFactory(db, new TenantTransactionFactory(db, tenant, user,
             Options.Create(new DatabaseOptions())), tenant, user);
