@@ -95,7 +95,7 @@ public sealed class RbacFinalCredentialPreparationScriptTests : IDisposable
     private async Task<(int ExitCode, string Output, string Error)> InvokeAsync(IReadOnlyDictionary<string, string> values)
     {
         var root = FindRepositoryRoot();
-        var start = new ProcessStartInfo("powershell.exe")
+        var start = new ProcessStartInfo(OperatingSystem.IsWindows() ? "powershell.exe" : "pwsh")
         {
             WorkingDirectory = root,
             RedirectStandardOutput = true,
