@@ -1,7 +1,9 @@
 # Encaminhamentos após aceite FIN-04 — 29/11/2026
 
 FIN-04 9569a18 APROVADO COM RESSALVAS pelo PO nos nove cenários sintéticos.
-Conciliação real e MVP NO-GO preservados. Não se repetiram os 479 testes nem os nove cenários.
+Conciliação real e MVP NO-GO preservados. Localmente foram executados apenas testes afetados;
+os nove cenários Android FIN04 não foram repetidos. O CI padrão foi acionado porque houve
+mudança relevante no adaptador de persistência de segurança, além da correção Flutter.
 
 ## Dashboard Markdown
 
@@ -36,6 +38,8 @@ Conciliação real e MVP NO-GO preservados. Não se repetiram os 479 testes nem 
 - PENDENTES: ponte202→worker; enforcement de sessões/mutações/ownership; adaptador de
   apagamento e verificação de terceiros; destino Auth exato, credencial segura,
   política de retenção aprovada e procedimento operacional de restauração.
+- O registro antirrestauração precisa de fonte atual independente do domínio restaurado.
+  Persistir no PostgreSQL de teste não prova proteção contra restaurar o próprio journal.
 - Contrato oficial de remoção do provedor, não prova de integração operacional:
   https://neon.com/docs/reference/api/auth/delete-branch-neon-auth-user
 
@@ -55,3 +59,19 @@ Conciliação real e MVP NO-GO preservados. Não se repetiram os 479 testes nem 
 main/Render permanecem em9569a18; código novo somente em validation para revisão.
 Sem novo deploy/migration Production, remoção real de identidade/dados ou Google Play.
 As três documentações de outras sessões foram preservadas. MVP permanece NO-GO.
+
+## CI final do código em validation
+
+Workflow46233007035, SHA9d5e01f038c1f58bbb1d59a39e534a742ccecb13, concluído success.
+Servidor:188 unitários,5 arquitetura,191 integrações PostgreSQL/API,0 falhas/ignorados;
+build0 erros/avisos. Flutter:102 testes, analyze limpo e APK debug de CI gerado.
+Total486 testes; a regressão padrão decorreu da mudança no journal de segurança.
+Nenhum novo cenário manual financeiro já aceito foi repetido.
+https://github.com/rasweb12/RassAppControleFin/actions/runs/46233007035
+
+A captura física posterior à confirmação manual mostra a página Nubank; está classificada
+como evidência privada dessa consulta, não como prova visual de Markdown. O aceite de
+Markdown no celular é a confirmação textual do PO; no emulador há capturas específicas.
+A consulta reproduzível nubank-reconciliation-dry-run.sql foi executada em transação
+READ ONLY, produziu os dois ciclos e o veredito REVIEW_REQUIRED_NO_WRITE. SQL/JSON privados
+continuam em build, ignorados pelo Git. Nenhuma correção real foi aplicada.
