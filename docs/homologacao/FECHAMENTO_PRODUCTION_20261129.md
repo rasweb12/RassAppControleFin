@@ -107,7 +107,7 @@ separadamente sob autorização aplicável; essa ressalva não impede o GO técn
 - Quatro arquivosAPK/AAB duplicados, comprovadamente idênticos por SHA256 a releases
   preservados, removidos: **255.734.921 bytes (~244MiB)**. Referências de recuperação
   corrigidas antes da remoção. Nenhuma credencial, backup financeiro ou evidência removida.
-- Releases nomeados anteriores, AABE17/ba389d50 e checkpoints válidos preservados;
+- Releases nomeados anteriores, APK E17 e AAB ba389d50 e checkpoints válidos preservados;
   arquivos intermediários/fingerprints JNI anteriormente corrompidos ficaram em quarentena.
 - Três documentos locais de outras sessões e PRONTIDAO_GOOGLE_PLAY.md preservados.
 - Captura incidental/privada não publicada, não versionada e não incluída nos artefatos.
