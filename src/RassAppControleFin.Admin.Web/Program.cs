@@ -23,6 +23,7 @@ builder.Services.AddHttpClient<SystemClient>((services, client) =>
 }).AddStandardResilienceHandler(options => options.Retry.DisableForUnsafeHttpMethods());
 builder.Services.AddHealthChecks();
 builder.AddServerAuthentication("Admin");
+builder.Services.AddAdminAuthorization();
 builder.Services.AddScoped<PlatformClient>();
 builder.Services.AddScoped<AdminAccessClient>();
 

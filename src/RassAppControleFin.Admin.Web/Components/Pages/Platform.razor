@@ -1,5 +1,5 @@
 @page "/platform"
-@attribute [Authorize]
+@attribute [Authorize(Policy = AdminAuthorization.PlatformOnly)]
 @inject PlatformClient Client
 @inject AdminAccessClient Access
 @inject NavigationManager Navigation

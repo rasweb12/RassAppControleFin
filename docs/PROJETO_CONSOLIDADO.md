@@ -148,3 +148,11 @@ Correção DevSecOps local: RestoreProtected com escrita e confirmação antes d
 apagamento; barreiras de operações/restauração preparadas; posse validada nos efeitos
 simulados; retomada com novas instâncias e snapshots testada. API/provedor reais não
 integrados. Execução da exclusão e migrations permanecem bloqueadas; nenhum commit criado.
+## Incremento local — controle de acesso Admin.Web — 29/11/2026
+
+Políticas no servidor e HTTP403 para perfis sem autorização; 19 testes focados aprovados.
+Evidências e limites: [ADMIN_ACCESS_20261129](homologacao/ADMIN_ACCESS_20261129.md).
+Concessão SuperAdmin solicitada: identidade verificada, ainda não executada por falta
+na execução da credencial administrativa isolada. Nenhuma inferência de ausência de
+papéis foi feita a partir de leitura filtrada por RLS. Exclusão efetiva e conciliação
+real permanecem pendentes. Nenhuma atualização de main, Render ou dados reais nesta rodada.
