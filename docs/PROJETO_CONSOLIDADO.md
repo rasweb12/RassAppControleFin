@@ -243,3 +243,14 @@ SuperAdmin fora dos requisitos; TenantAdmin existente entrou no Admin.Web local.
 Integração Production limitada ao código aprovado compatível com o schema já existente.
 Mudanças de privacidade não homologadas permanecem em validation; exclusão efetiva
 não será declarada concluída nem ativada por esta integração. Nenhuma operação Play.
+
+## Fechamento efetivamente executado — 29/11/2026
+
+Referência consolidada: [FECHAMENTO_PRODUCTION_20261129](homologacao/FECHAMENTO_PRODUCTION_20261129.md).
+main/API live emc3b1efdd5725e567fee6a584e63e77ce55f4fb57, health200;497 testesCI aprovados.
+APK/AAB Production1.0.0+1 assinados gerados e verificados; APK instalado no emulador/celular.
+PO confirmou Dashboard com seus dados e Admin.Web local com as mesmas credenciais/TenantAdmin.
+SuperAdmin e conciliação Nubank fora dos bloqueios. Nenhuma nova alteração Neon ou operação Play.
+Privacidade não homologada ficou em validation; exclusão efetiva permanece bloqueada.
+Admin.Web validado localmente, não publicado como site separado no Render. Gates e limites
+estão no relatório; não declarar MVP integralmente homologado/GO público por este fechamento.
