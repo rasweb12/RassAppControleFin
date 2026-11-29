@@ -234,3 +234,12 @@ do aplicativo e TenantAdmin ativo. Login/painel validados nesse escopo, sem Supe
 ou configuração da conexão administrativa global no Admin.Web. Credencial isolada
 não é bloqueio do acesso TenantAdmin. Publicação remota e demais gates continuam
 separados; não declarar MVP concluído ou exclusão efetiva com base neste resultado.
+
+## Restrição operacional vigente — retorno do PO
+
+PO determinou nao mexer no Neon e priorizar Production. A partir deste retorno,
+sem novas senhas/roles, DDL, migrations, exclusoes de identidades ou dados no Neon.
+SuperAdmin fora dos requisitos; TenantAdmin existente entrou no Admin.Web local.
+Integração Production limitada ao código aprovado compatível com o schema já existente.
+Mudanças de privacidade não homologadas permanecem em validation; exclusão efetiva
+não será declarada concluída nem ativada por esta integração. Nenhuma operação Play.
