@@ -267,3 +267,17 @@ certificado confiável e sessões preservados; nenhum site público ou serviço 
 FlutterProduction1.0.0+1, APK/AAB assinados e APK atualizado nos dois dispositivos, hash verificado.
 CI499 aprovados;46 focados relacionados; nenhuma dependência externa atualizada.
 Exclusão efetiva permanece PENDENTE e publicação Play exclusivamente manual do PO.
+
+## Escopo final vigente — aplicativo Android — 29/11/2026
+
+PO retirou Admin.Web, SuperAdmin e conciliação Nubank da finalização do MVP.
+A entrega vigente é exclusivamente o aplicativo Android e sua API Production.
+Referência histórica c3b1efd preservada no main d0b34ab; código Flutter idêntico entre
+as revisões. CI final 499 aprovados; artefatos assinados existentes continuam válidos.
+Conferência de saúde e status HTTP200/1.0.0/Production, sem novo build ou deploy.
+main e validation são as únicas branches e permanecem necessárias.
+Exclusão efetiva de conta segue pendente como ressalva de conformidade; cobertura
+residual de G2/G3 não foi promovida a homologação integral. Google Play permanece manual.
+Consultar o [relatório final vigente](homologacao/FECHAMENTO_PRODUCTION_20261129.md),
+seção “Diretriz vigente — entrega exclusiva do Android”. Registros administrativos
+anteriores são históricos e não bloqueiam nem ampliam a entrega Android.

@@ -126,3 +126,30 @@ verified-duplicate-cleanup.json e buildRelease concluído. Evidências privadas 
 
 **Consolidação técnica concluída neste escopo. Google Play permanece manual pelo PO,
 sem upload/release/publicação e com a ressalva de exclusão efetiva expressamente registrada.**
+
+## Diretriz vigente — entrega exclusiva do Android — 29/11/2026
+
+Esta diretriz substitui o escopo administrativo descrito anteriormente neste relatório.
+Admin.Web, SuperAdmin e conciliação Nubank estão fora da finalização do aplicativo;
+seus registros anteriores são históricos e não representam novos requisitos de aceite.
+Nenhum recurso administrativo ou dado foi removido em consequência da mudança de escopo.
+
+A referência c3b1efd é ancestral do main efetivo d0b34ab9b2142474800b786b4da1e4d202c65ac4.
+A comparação entre essas revisões não apresenta alterações em mobile/rassapp_controlefin.
+O avanço corrige metadados da API e acrescenta cobertura relacionada: a CI final tem
+499 aprovados, substituindo o total histórico de 497, sem repetir a suíte nesta conferência.
+APK/AAB assinados e respectivos hashes acima permanecem os candidatos finais Android.
+Não foi necessário recompilar, reinstalar, alterar funcionalidades ou realizar novo deploy.
+
+Conferência somente leitura: /health/live, /health/ready e /api/v1/system HTTP 200;
+status 1.0.0 / Production, correlação 0HNQEDVGP47EM:00000003.
+Git contém somente main e validation, com um worktree oficial; não há branch Git
+comprovadamente obsoleta a remover. A limpeza de duplicatas já executada está registrada acima.
+
+G4, nesta entrega Android, preserva as evidências anteriores de autenticação, sessão e
+isolamento do aplicativo/API. Testes do Admin.Web não constituem fechamento desse gate Android.
+G2/G3 mantêm as limitações de cobertura já registradas; não houve nova homologação integral.
+Exclusão efetiva continua PENDENTE como ressalva de conformidade, sem alteração no Neon.
+Parecer: GO para consolidação técnica do aplicativo no escopo evidenciado; não equivale
+à aprovação integral de todos os cenários ou conformidade para publicação na Google Play.
+Nenhuma publicação, nova credencial, migration ou operação no Neon foi executada.
