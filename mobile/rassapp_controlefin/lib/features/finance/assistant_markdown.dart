@@ -3,9 +3,10 @@ import 'package:flutter/material.dart';
 /// Displays the text-only Markdown subset used in assistant responses.
 /// Links, images and HTML stay inert. The surrounding chat owns scrolling.
 class AssistantMarkdown extends StatelessWidget {
-  const AssistantMarkdown(this.text, {super.key});
+  const AssistantMarkdown(this.text, {this.style, super.key});
 
   final String text;
+  final TextStyle? style;
 
   static final _bullet = RegExp(r'^([ \t]*)[-+*][ \t]+(?=\S)');
   static final _heading = RegExp(r'^#{1,6}[ \t]+(?=\S)');
@@ -36,7 +37,7 @@ class AssistantMarkdown extends StatelessWidget {
         ),
       );
     }
-    return Text.rich(TextSpan(children: spans));
+    return Text.rich(TextSpan(children: spans), style: style);
   }
 
   static List<TextSpan> _inlineSpans(String line) {
