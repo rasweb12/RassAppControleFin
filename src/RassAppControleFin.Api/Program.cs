@@ -35,6 +35,8 @@ if (int.TryParse(Environment.GetEnvironmentVariable("PORT"), out var port))
 builder.Logging.ClearProviders();
 builder.Logging.AddJsonConsole();
 builder.Services.AddApplication().AddInfrastructure();
+builder.Services.AddSingleton(new SystemReleaseInfo(
+    typeof(Program).Assembly.GetName().Version!.ToString(3), builder.Environment.EnvironmentName));
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<RequestIdentity>();
 builder.Services.AddScoped<ICurrentUser>(p => p.GetRequiredService<RequestIdentity>());
