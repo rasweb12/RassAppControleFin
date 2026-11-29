@@ -7,7 +7,7 @@ using RassAppControleFin.SharedKernel.Results;
 
 namespace RassAppControleFin.Infrastructure.Persistence;
 
-public sealed class FinanceReadStore(AppDbContext db, FinanceUnitFactory factory,
+public sealed partial class FinanceReadStore(AppDbContext db, FinanceUnitFactory factory,
     ILogger<FinanceReadStore> logger) : IFinanceReadStore, IFinanceAiReadStore
 {
     private async Task<Result<T>> Read<T>(Func<Task<T>> query, CancellationToken ct)
@@ -36,7 +36,8 @@ public sealed class FinanceReadStore(AppDbContext db, FinanceUnitFactory factory
     public Task<Result<Page<CardView>>> CardsAsync(ListCardsQuery q, CancellationToken ct) => Read(() => PageAsync(
         db.CreditCards.AsNoTracking().OrderBy(x => x.Name).ThenBy(x => x.Id)
             .Select(x => new CardView(x.Id, x.Name, x.Currency, x.Limit, x.Outstanding, x.Institution, x.Brand,
-                x.PreferredPaymentAccountId, x.AccentColor, x.ClosingDay, x.DueDay, x.Version, x.IsArchived)), q.Page, q.PageSize, ct), ct);
+                x.PreferredPaymentAccountId, x.AccentColor, x.ClosingDay, x.DueDay, x.Version, x.IsArchived,
+                db.CreditCardInvoices.Where(i=>i.CardId==x.Id).Sum(i=>(decimal?)(i.ChargesAmount-i.ChargesPaidAmount)) ?? 0m)), q.Page, q.PageSize, ct), ct);
     public Task<Result<Page<TransferView>>> TransfersAsync(ListTransfersQuery q, CancellationToken ct) => Read(() => PageAsync(
         db.Transfers.AsNoTracking().OrderByDescending(x => x.OccurredAt).ThenBy(x => x.Id)
             .Select(x => new TransferView(x.Id, x.SourceAccountId, x.DestinationAccountId, x.Amount, x.Currency, x.OccurredAt, x.Description, x.Status)),
@@ -48,7 +49,7 @@ public sealed class FinanceReadStore(AppDbContext db, FinanceUnitFactory factory
     public Task<Result<Page<CreditCardInvoiceView>>> CreditCardInvoicesAsync(ListCreditCardInvoicesQuery q, CancellationToken ct) => Read(() => PageAsync(
         db.CreditCardInvoices.AsNoTracking().Where(x => x.CardId == q.CardId).OrderByDescending(x => x.Competence).ThenBy(x => x.Id)
             .Select(x => new CreditCardInvoiceView(x.Id, x.CardId, x.Competence, x.ClosingDate, x.DueDate,
-                x.TotalAmount, x.PaidAmount, x.Currency, x.Status, x.Version)), q.Page, q.PageSize, ct), ct);
+                x.TotalAmount, x.PaidAmount, x.Currency, x.Status, x.Version, x.ChargesAmount, x.ChargesPaidAmount)), q.Page, q.PageSize, ct), ct);
     public Task<Result<TransactionPage>> TransactionsAsync(ListTransactionsQuery q, CancellationToken ct) => Read(async () =>
     {
         const string operation = "finance.transactions.read";

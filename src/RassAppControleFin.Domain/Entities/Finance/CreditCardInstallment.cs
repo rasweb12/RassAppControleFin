@@ -28,6 +28,12 @@ public sealed class CreditCardInstallment : FinancialAggregate
         };
     }
 
+    public void Revise(Guid invoiceId, decimal amount, DateOnly competence)
+    {
+        if (Status == "Cancelled" || invoiceId == Guid.Empty || !Money.IsValid(amount, Currency))
+            throw new InvalidOperationException("Installment cannot be revised.");
+        InvoiceId = invoiceId; Amount = amount; Competence = competence; Version = checked(Version + 1);
+    }
     public void Cancel()
     {
         if (Status == "Cancelled") return;

@@ -7,6 +7,8 @@ import '../../core/storage/offline_finance_store.dart';
 import '../auth/auth_controller.dart';
 import '../synchronization/finance_sync_service.dart';
 
+part 'credit_card_corrections_repository.dart';
+
 enum FinanceWriteState { applied, pending }
 
 class TenantSummary {
@@ -194,6 +196,7 @@ class CreditCardSummary {
     required this.dueDay,
     required this.version,
     required this.archived,
+    this.chargesOutstanding = 0,
     this.institution = 'Não informado',
     this.brand,
     this.preferredPaymentAccountId,
@@ -205,6 +208,8 @@ class CreditCardSummary {
   final String currency;
   final num limit;
   final num outstanding;
+  final num chargesOutstanding;
+  num get totalOutstanding => outstanding + chargesOutstanding;
   final int closingDay;
   final int dueDay;
   final int version;
@@ -223,6 +228,7 @@ class CreditCardSummary {
         currency: json['currency'] as String,
         limit: json['limit'] as num,
         outstanding: json['outstanding'] as num,
+        chargesOutstanding: json['chargesOutstanding'] as num? ?? 0,
         closingDay: (json['closingDay'] as num).toInt(),
         dueDay: (json['dueDay'] as num).toInt(),
         version: (json['version'] as num?)?.toInt() ?? 0,
@@ -246,6 +252,8 @@ class CreditCardInvoiceSummary {
     required this.currency,
     required this.status,
     required this.version,
+    this.chargesAmount = 0,
+    this.chargesPaidAmount = 0,
   });
 
   final String id;
@@ -255,6 +263,8 @@ class CreditCardInvoiceSummary {
   final DateTime dueDate;
   final num totalAmount;
   final num paidAmount;
+  final num chargesAmount;
+  final num chargesPaidAmount;
   final String currency;
   final String status;
   final int version;
@@ -270,6 +280,8 @@ class CreditCardInvoiceSummary {
         dueDate: DateTime.parse(json['dueDate'] as String).toLocal(),
         totalAmount: json['totalAmount'] as num,
         paidAmount: json['paidAmount'] as num,
+        chargesAmount: json['chargesAmount'] as num? ?? 0,
+        chargesPaidAmount: json['chargesPaidAmount'] as num? ?? 0,
         currency: json['currency'] as String,
         status: json['status'] as String,
         version: (json['version'] as num).toInt(),
@@ -678,13 +690,18 @@ class FinanceRepository {
   Future<List<CreditCardInvoiceSummary>> creditCardInvoices({
     required String tenantId,
     required String cardId,
-  }) => _loadPage(
-    tenantId: tenantId,
-    endpoint: '/api/v1/credit-cards/$cardId/invoices',
-    entityType: 'cardInvoice',
-    parser: CreditCardInvoiceSummary.fromJson,
-    pageSize: '100',
-  );
+  }) =>
+      _loadPage(
+        tenantId: tenantId,
+        endpoint: '/api/v1/credit-cards/$cardId/invoices',
+        entityType: 'cardInvoice',
+        parser: CreditCardInvoiceSummary.fromJson,
+        pageSize: '100',
+      ).then(
+        (items) => items
+            .where((invoice) => invoice.cardId == cardId)
+            .toList(growable: false),
+      );
 
   Future<List<TransactionSummary>> transactions(String tenantId) async {
     try {
@@ -1370,6 +1387,7 @@ class FinanceRepository {
     required num amount,
     required String description,
     required int installmentCount,
+    DateTime? occurredAt,
   }) {
     if (card.id.startsWith('local-') || card.version <= 0) {
       throw const ApiException(
@@ -1390,7 +1408,9 @@ class FinanceRepository {
         'categoryId': category.id,
         'amount': amount,
         'currency': card.currency,
-        'occurredAt': DateTime.now().toUtc().toIso8601String(),
+        'occurredAt': _financialDayToUtc(
+          occurredAt ?? DateTime.now(),
+        ).toIso8601String(),
         'description': description,
         'installmentCount': installmentCount,
       },
@@ -1402,7 +1422,9 @@ class FinanceRepository {
         'currency': card.currency,
         'description': description,
         'installmentCount': installmentCount,
-        'occurredAt': DateTime.now().toUtc().toIso8601String(),
+        'occurredAt': _financialDayToUtc(
+          occurredAt ?? DateTime.now(),
+        ).toIso8601String(),
         'version': 0,
       },
     );
@@ -1413,6 +1435,7 @@ class FinanceRepository {
     required CreditCardInvoiceSummary invoice,
     required AccountSummary account,
     required num amount,
+    DateTime? occurredAt,
   }) {
     final operationId = _newOperationId();
     return _postOrQueue(
@@ -1427,7 +1450,9 @@ class FinanceRepository {
         'accountVersion': account.version,
         'amount': amount,
         'currency': invoice.currency,
-        'occurredAt': DateTime.now().toUtc().toIso8601String(),
+        'occurredAt': _financialDayToUtc(
+          occurredAt ?? DateTime.now(),
+        ).toIso8601String(),
         'description': 'Pagamento de fatura',
       },
     );

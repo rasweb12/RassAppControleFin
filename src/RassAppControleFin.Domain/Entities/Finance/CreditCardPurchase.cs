@@ -40,19 +40,23 @@ public sealed class CreditCardPurchase : FinancialAggregate
         Version = checked(Version + 1);
     }
 
-    public IReadOnlyList<decimal> SplitInstallments()
+    public void Revise(Guid categoryId, string description, Money amount, DateOnly purchasedOn)
     {
-        var baseAmount = decimal.Floor(Amount / InstallmentCount * 100m) / 100m;
-        var remainder = (int)decimal.Round(
-            (Amount - (baseAmount * InstallmentCount)) * 100m,
-            0,
-            MidpointRounding.AwayFromZero);
-
-        return Enumerable.Range(0, InstallmentCount)
-            .Select(index => baseAmount + (index < remainder ? 0.01m : 0m))
-            .ToArray();
+        if (IsCancelled || categoryId == Guid.Empty || amount.Currency != Currency)
+            throw new InvalidOperationException("Purchase cannot be revised.");
+        CategoryId = categoryId; Description = DescriptionValue(description);
+        Amount = amount.Amount; PurchasedOn = purchasedOn; Version = checked(Version + 1);
     }
 
+    public IReadOnlyList<decimal> SplitInstallments() => SplitAmount(Amount, InstallmentCount);
+
+    public static IReadOnlyList<decimal> SplitAmount(decimal amount, int count)
+    {
+        if (amount <= 0 || count is < 1 or > 360) throw new ArgumentException("Invalid installment amount.");
+        var baseAmount = decimal.Floor(amount / count * 100m) / 100m;
+        var remainder = (int)decimal.Round((amount - baseAmount * count) * 100m, 0, MidpointRounding.AwayFromZero);
+        return Enumerable.Range(0, count).Select(index => baseAmount + (index < remainder ? 0.01m : 0m)).ToArray();
+    }
     private static string DescriptionValue(string value)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(value);

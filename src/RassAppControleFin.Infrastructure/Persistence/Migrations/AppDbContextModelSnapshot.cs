@@ -293,6 +293,85 @@ namespace RassAppControleFin.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("RassAppControleFin.Domain.Entities.Finance.CreditCardAdjustment", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("UserId")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(16, 2)
+                        .HasColumnType("numeric(16,2)");
+
+                    b.Property<Guid>("CardId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<Guid>("InvoiceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<Guid?>("OriginalAdjustmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("PurchaseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("SnapshotJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<Guid?>("SourceInvoiceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("TenantId", "UserId", "Id");
+
+                    b.HasIndex("TenantId", "UserId", "InvoiceId");
+
+                    b.HasIndex("TenantId", "UserId", "OriginalAdjustmentId");
+
+                    b.HasIndex("TenantId", "UserId", "PurchaseId");
+
+                    b.HasIndex("TenantId", "UserId", "SourceInvoiceId");
+
+                    b.HasIndex("TenantId", "UserId", "CardId", "CreatedAt", "Id");
+
+                    b.ToTable("CreditCardAdjustments", "app", t =>
+                        {
+                            t.HasCheckConstraint("CK_CreditCardAdjustments_Currency", "\"Currency\" IN ('BRL','USD','EUR')");
+
+                            t.HasCheckConstraint("CK_CreditCardAdjustments_Kind", "\"Kind\" IN ('Interest','Fee','PurchaseEdit','PurchaseCancel','ChargeCorrection')");
+
+                            t.HasCheckConstraint("CK_CreditCardAdjustments_Scope", "length(btrim(\"UserId\")) BETWEEN 1 AND 256 AND \"Version\" > 0 AND length(btrim(\"Reason\")) > 0");
+                        });
+                });
+
             modelBuilder.Entity("RassAppControleFin.Domain.Entities.Finance.CreditCardInstallment", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -381,6 +460,18 @@ namespace RassAppControleFin.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("CardId")
                         .HasColumnType("uuid");
 
+                    b.Property<decimal>("ChargesAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(16, 2)
+                        .HasColumnType("numeric(16,2)")
+                        .HasDefaultValue(0m);
+
+                    b.Property<decimal>("ChargesPaidAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(16, 2)
+                        .HasColumnType("numeric(16,2)")
+                        .HasDefaultValue(0m);
+
                     b.Property<DateOnly>("ClosingDate")
                         .HasColumnType("date");
 
@@ -423,6 +514,8 @@ namespace RassAppControleFin.Infrastructure.Persistence.Migrations
                     b.ToTable("CreditCardInvoices", "app", t =>
                         {
                             t.HasCheckConstraint("CK_CreditCardInvoices_Amounts", "\"TotalAmount\" >= 0 AND \"PaidAmount\" BETWEEN 0 AND \"TotalAmount\"");
+
+                            t.HasCheckConstraint("CK_CreditCardInvoices_Charges", "\"ChargesAmount\" BETWEEN 0 AND \"TotalAmount\" AND \"ChargesPaidAmount\" BETWEEN 0 AND \"ChargesAmount\" AND \"ChargesPaidAmount\" <= \"PaidAmount\" AND \"PaidAmount\" - \"ChargesPaidAmount\" <= \"TotalAmount\" - \"ChargesAmount\"");
 
                             t.HasCheckConstraint("CK_CreditCardInvoices_Currency", "\"Currency\" IN ('BRL','USD','EUR')");
 
@@ -1756,6 +1849,42 @@ namespace RassAppControleFin.Infrastructure.Persistence.Migrations
                     b.HasOne("RassAppControleFin.Domain.Entities.Finance.Account", null)
                         .WithMany()
                         .HasForeignKey("TenantId", "UserId", "PreferredPaymentAccountId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("RassAppControleFin.Domain.Entities.Finance.CreditCardAdjustment", b =>
+                {
+                    b.HasOne("RassAppControleFin.Domain.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("RassAppControleFin.Domain.Entities.Finance.CreditCard", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "UserId", "CardId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("RassAppControleFin.Domain.Entities.Finance.CreditCardInvoice", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "UserId", "InvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("RassAppControleFin.Domain.Entities.Finance.CreditCardAdjustment", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "UserId", "OriginalAdjustmentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("RassAppControleFin.Domain.Entities.Finance.CreditCardPurchase", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "UserId", "PurchaseId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("RassAppControleFin.Domain.Entities.Finance.CreditCardInvoice", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "UserId", "SourceInvoiceId")
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 

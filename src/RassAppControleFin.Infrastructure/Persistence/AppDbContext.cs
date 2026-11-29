@@ -65,6 +65,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         Scope<CreditCard>(modelBuilder);
         Scope<CreditCardPurchase>(modelBuilder);
         Scope<CreditCardInvoice>(modelBuilder);
+        Scope<CreditCardAdjustment>(modelBuilder);
         Scope<CreditCardInstallment>(modelBuilder);
         Scope<FinancialTransaction>(modelBuilder);
         Scope<Transfer>(modelBuilder);

@@ -279,6 +279,13 @@ public sealed class InvestmentPlanningTests
 
         public Task<Account?> AccountAsync(Guid id, CancellationToken ct) => Task.FromResult<Account?>(null);
         public Task<Category?> CategoryAsync(Guid id, CancellationToken ct) => Task.FromResult<Category?>(null);
+        public Task<CreditCardPurchase?> CreditCardPurchaseAsync(Guid id, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<CreditCardInstallment>> CreditCardInstallmentsAsync(Guid id, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<CreditCardAdjustment>> CreditCardPurchaseAdjustmentsAsync(Guid id, CancellationToken ct) => throw new NotSupportedException();
+        public Task<CreditCardAdjustment?> CreditCardAdjustmentAsync(Guid id, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<CreditCardAdjustment>> CreditCardChargeCorrectionsAsync(Guid id, CancellationToken ct) => throw new NotSupportedException();
+        public Task<bool> HasOpenCardInvoiceAsync(Guid id, CancellationToken ct) => throw new NotSupportedException();
+        public Task<bool> InvoiceAccountingMatchesAsync(Guid id, decimal principal, CancellationToken ct) => throw new NotSupportedException();
         public Task<CreditCard?> CardAsync(Guid id, CancellationToken ct) => Task.FromResult<CreditCard?>(null);
         public Task<CreditCardInvoice?> CreditCardInvoiceAsync(Guid id, CancellationToken ct) => Task.FromResult<CreditCardInvoice?>(null);
         public Task<CreditCardInvoice?> CreditCardInvoiceAsync(Guid cardId, DateOnly competence, CancellationToken ct) => Task.FromResult<CreditCardInvoice?>(null);

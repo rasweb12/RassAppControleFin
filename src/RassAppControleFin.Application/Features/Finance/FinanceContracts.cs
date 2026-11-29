@@ -46,7 +46,7 @@ public sealed record AccountView(Guid Id, string Name, string Currency, decimal 
 public sealed record CategoryView(Guid Id, string Name, string Flow, long Version, bool IsArchived);
 public sealed record CardView(Guid Id, string Name, string Currency, decimal Limit, decimal Outstanding,
     string Institution, string? Brand, Guid? PreferredPaymentAccountId, string? AccentColor,
-    int ClosingDay, int DueDay, long Version, bool IsArchived);
+    int ClosingDay, int DueDay, long Version, bool IsArchived, decimal ChargesOutstanding = 0m);
 public sealed record TransactionView(Guid Id, Guid AccountId, Guid CategoryId, decimal Amount, string Currency,
     string Flow, string Status, DateTimeOffset OccurredAt, string Description, long Version,
     string EntryType = "Transaction", Guid? SourceAccountId = null, Guid? DestinationAccountId = null);
@@ -55,7 +55,7 @@ public sealed record TransferView(Guid Id, Guid SourceAccountId, Guid Destinatio
 public sealed record CardMovementView(Guid Id, Guid CardId, Guid? AccountId, Guid? CategoryId, decimal Amount,
     string Currency, string Kind, DateTimeOffset OccurredAt, string Description);
 public sealed record CreditCardInvoiceView(Guid Id, Guid CardId, DateOnly Competence, DateOnly ClosingDate,
-    DateOnly DueDate, decimal TotalAmount, decimal PaidAmount, string Currency, string Status, long Version);
+    DateOnly DueDate, decimal TotalAmount, decimal PaidAmount, string Currency, string Status, long Version, decimal ChargesAmount = 0m, decimal ChargesPaidAmount = 0m);
 public sealed record BudgetView(Guid Id, Guid? CategoryId, decimal Amount, decimal Spent, string Currency,
     DateTimeOffset PeriodStart, DateTimeOffset PeriodEnd, long Version, bool IsArchived);
 public sealed record GoalView(Guid Id, string Name, decimal TargetAmount, decimal CurrentAmount, string Currency,

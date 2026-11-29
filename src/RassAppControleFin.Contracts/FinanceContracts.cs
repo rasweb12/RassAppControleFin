@@ -29,7 +29,7 @@ public sealed record AccountDto(Guid Id, string Name, string Currency, decimal B
 public sealed record CategoryDto(Guid Id, string Name, string Flow, long Version, bool IsArchived);
 public sealed record CardDto(Guid Id, string Name, string Currency, decimal Limit, decimal Outstanding,
     string Institution, string? Brand, Guid? PreferredPaymentAccountId, string? AccentColor,
-    int ClosingDay, int DueDay, long Version, bool IsArchived);
+    int ClosingDay, int DueDay, long Version, bool IsArchived, decimal ChargesOutstanding = 0m);
 public sealed record TransactionDto(Guid Id, Guid AccountId, Guid CategoryId, decimal Amount, string Currency,
     string Flow, string Status, DateTimeOffset OccurredAt, string Description, long Version,
     string EntryType = "Transaction", Guid? SourceAccountId = null, Guid? DestinationAccountId = null);
@@ -38,7 +38,7 @@ public sealed record TransferDto(Guid Id, Guid SourceAccountId, Guid Destination
 public sealed record CardMovementDto(Guid Id, Guid CardId, Guid? AccountId, Guid? CategoryId, decimal Amount,
     string Currency, string Kind, DateTimeOffset OccurredAt, string Description);
 public sealed record CreditCardInvoiceDto(Guid Id, Guid CardId, DateOnly Competence, DateOnly ClosingDate,
-    DateOnly DueDate, decimal TotalAmount, decimal PaidAmount, string Currency, string Status, long Version);
+    DateOnly DueDate, decimal TotalAmount, decimal PaidAmount, string Currency, string Status, long Version, decimal ChargesAmount = 0m, decimal ChargesPaidAmount = 0m);
 public sealed record PageDto<T>(IReadOnlyList<T> Items, int Total, int Page, int PageSize);
 public sealed record TransactionSummaryDto(string Currency, decimal Income, decimal Expense);
 public sealed record TransactionPageDto(PageDto<TransactionDto> Page, IReadOnlyList<TransactionSummaryDto> Summary);

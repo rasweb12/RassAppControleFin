@@ -101,12 +101,16 @@ internal sealed class FinanceConfigurations : IEntityTypeConfiguration<Account>,
         Aggregate(b, "CreditCardInvoices"); Currency(b, "CreditCardInvoices");
         b.Property(x => x.TotalAmount).HasPrecision(16, 2);
         b.Property(x => x.PaidAmount).HasPrecision(16, 2);
+        b.Property(x => x.ChargesAmount).HasPrecision(16, 2).HasDefaultValue(0m);
+        b.Property(x => x.ChargesPaidAmount).HasPrecision(16, 2).HasDefaultValue(0m);
+        b.Ignore(x => x.PrincipalOpenAmount);
         b.Property(x => x.Status).HasMaxLength(16);
         b.HasIndex(x => new { x.TenantId, x.UserId, x.CardId, x.Competence }).IsUnique();
         b.HasOne<CreditCard>().WithMany().HasForeignKey(x => new { x.TenantId, x.UserId, x.CardId }).OnDelete(DeleteBehavior.Restrict);
         b.ToTable("CreditCardInvoices", t =>
         {
             t.HasCheckConstraint("CK_CreditCardInvoices_Amounts", "\"TotalAmount\" >= 0 AND \"PaidAmount\" BETWEEN 0 AND \"TotalAmount\"");
+            t.HasCheckConstraint("CK_CreditCardInvoices_Charges", "\"ChargesAmount\" BETWEEN 0 AND \"TotalAmount\" AND \"ChargesPaidAmount\" BETWEEN 0 AND \"ChargesAmount\" AND \"ChargesPaidAmount\" <= \"PaidAmount\" AND \"PaidAmount\" - \"ChargesPaidAmount\" <= \"TotalAmount\" - \"ChargesAmount\"");
             t.HasCheckConstraint("CK_CreditCardInvoices_Dates", "\"ClosingDate\" >= \"Competence\" AND \"DueDate\" >= \"ClosingDate\"");
             t.HasCheckConstraint("CK_CreditCardInvoices_Status", "\"Status\" IN ('Open','Closed','PartiallyPaid','Paid','Overdue','Cancelled')");
         });

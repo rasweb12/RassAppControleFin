@@ -169,6 +169,7 @@ public sealed class ExpenseMutationTests
                 case "AccountAsync": return Task.FromResult<Account?>((Guid)values[0]! == Account.Id ? Account : null);
                 case "CategoryAsync": return Task.FromResult<Category?>((Guid)values[0]! == Category.Id ? Category : null);
                 case "TransactionAsync": return Task.FromResult(Transaction?.Id == (Guid)values[0]! ? Transaction : null);
+                case "InvoiceAccountingMatchesAsync": return Task.FromResult(true);
                 case "BudgetAlertsAsync": return Task.FromResult<IReadOnlyList<BudgetAlert>>([]);
                 case "Ledger": Entries.Add((decimal)values[1]!); return null;
                 case "Add": if (values[0] is FinancialTransaction added) Transaction = added; return null;

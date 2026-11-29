@@ -1,3 +1,6 @@
+> Atualização PO de 28/11/2026: o esclarecimento das duas faturas substitui as hipóteses
+> anteriores sobre saldo restante de R$ 414,57. Ver [correções e evidências atuais](FIN04_CORRECOES_20261128.md).
+> Este documento preserva o histórico da investigação; não autoriza reparo automático de dados reais.
 # FIN-04 — investigação local de pagamento de fatura
 
 27/11/2026. Branch `validation`, base financeira ba389d50.

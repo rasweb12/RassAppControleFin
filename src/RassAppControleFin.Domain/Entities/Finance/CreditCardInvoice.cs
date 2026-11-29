@@ -13,6 +13,9 @@ public sealed class CreditCardInvoice : FinancialAggregate
     public DateOnly DueDate { get; private set; }
     public decimal TotalAmount { get; private set; }
     public decimal PaidAmount { get; private set; }
+    public decimal ChargesAmount { get; private set; }
+    public decimal ChargesPaidAmount { get; private set; }
+    public decimal PrincipalOpenAmount => TotalAmount - ChargesAmount - (PaidAmount - ChargesPaidAmount);
     public string Currency { get; private set; } = "";
     public string Status { get; private set; } = "Open";
     public decimal OpenAmount => TotalAmount - PaidAmount;
@@ -39,15 +42,41 @@ public sealed class CreditCardInvoice : FinancialAggregate
         Version = checked(Version + 1);
     }
 
-    public void RegisterPayment(Money amount)
+    public void RegisterPayment(Money amount) => RegisterAllocatedPayment(amount);
+
+    public InvoicePaymentAllocation RegisterAllocatedPayment(Money amount)
     {
-        if (Status == "Cancelled" || amount.Currency != Currency || amount.Amount > OpenAmount)
+        if (Status == "Cancelled" || amount.Currency != Currency || amount.Amount <= 0 || amount.Amount > OpenAmount)
             throw new InvalidOperationException("Invalid invoice payment.");
+        // Principal is settled first: interest never consumes or restores purchase credit.
+        var principal = Math.Min(amount.Amount, PrincipalOpenAmount);
+        var charges = amount.Amount - principal;
         PaidAmount += amount.Amount;
+        ChargesPaidAmount += charges;
         Status = PaidAmount == TotalAmount ? "Paid" : "PartiallyPaid";
         Version = checked(Version + 1);
+        return new(principal, charges);
     }
 
+    public bool TryAdjustPrincipal(decimal delta)
+    {
+        if (Status is "Paid" or "Cancelled" || PaidAmount != 0 || TotalAmount + delta < ChargesAmount)
+            return false;
+        TotalAmount += delta;
+        Version = checked(Version + 1);
+        return true;
+    }
+
+    public bool TryAdjustCharges(decimal delta)
+    {
+        if (Status is "Paid" or "Cancelled" || ChargesAmount + delta < ChargesPaidAmount
+            || TotalAmount + delta < PaidAmount || ChargesAmount + delta < 0)
+            return false;
+        ChargesAmount += delta;
+        TotalAmount += delta;
+        Version = checked(Version + 1);
+        return true;
+    }
     public void Close(DateOnly today)
     {
         if (Status != "Open" || today < ClosingDate) throw new InvalidOperationException("Invoice cannot be closed.");
@@ -55,3 +84,5 @@ public sealed class CreditCardInvoice : FinancialAggregate
         Version = checked(Version + 1);
     }
 }
+
+public sealed record InvoicePaymentAllocation(decimal Principal, decimal Charges);

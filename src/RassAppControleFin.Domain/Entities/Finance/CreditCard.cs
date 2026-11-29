@@ -38,6 +38,7 @@ public sealed class CreditCard : FinancialAggregate
         if (IsArchived || money.Currency != Currency || money.Amount > Outstanding) return false;
         Outstanding -= money.Amount; Version = checked(Version + 1); return true;
     }
+    public void RecordInvoiceChange() => Version = checked(Version + 1);
     public decimal AvailableLimit => Limit - Outstanding;
     public void UpdateDetails(string name, string institution, string? brand, Guid? preferredPaymentAccountId, string? accentColor)
     {

@@ -55,7 +55,33 @@ internal sealed class FinanceUnit(AppDbContext db, ITenantTransaction transactio
             ? Result<ReceiptLookup>.Success(new(true, receipt.ResponseJson))
             : Result<ReceiptLookup>.Failure(new("OPERATION_REUSED", "OperationId ja utilizado com outros dados.", ErrorType.Conflict));
     }
-    public Task<Account?> AccountAsync(Guid id, CancellationToken ct)
+    public Task<CreditCardPurchase?> CreditCardPurchaseAsync(Guid id,CancellationToken ct)
+        =>db.CreditCardPurchases.AsTracking().SingleOrDefaultAsync(x=>x.Id==id,ct);
+    public async Task<IReadOnlyList<CreditCardInstallment>> CreditCardInstallmentsAsync(Guid purchaseId,CancellationToken ct)
+        =>await db.CreditCardInstallments.AsTracking().Where(x=>x.PurchaseId==purchaseId).OrderBy(x=>x.Number).ToListAsync(ct);
+    public async Task<IReadOnlyList<CreditCardAdjustment>> CreditCardPurchaseAdjustmentsAsync(Guid purchaseId,CancellationToken ct)
+        =>await db.Set<CreditCardAdjustment>().AsNoTracking().Where(x=>x.PurchaseId==purchaseId).ToListAsync(ct);
+    public Task<CreditCardAdjustment?> CreditCardAdjustmentAsync(Guid id,CancellationToken ct)
+        =>db.Set<CreditCardAdjustment>().AsTracking().SingleOrDefaultAsync(x=>x.Id==id,ct);
+    public async Task<IReadOnlyList<CreditCardAdjustment>> CreditCardChargeCorrectionsAsync(Guid id,CancellationToken ct)
+        =>await db.Set<CreditCardAdjustment>().AsNoTracking().Where(x=>x.OriginalAdjustmentId==id).ToListAsync(ct);
+    public Task<bool> HasOpenCardInvoiceAsync(Guid cardId,CancellationToken ct)
+        =>db.CreditCardInvoices.AnyAsync(x=>x.CardId==cardId && x.TotalAmount>x.PaidAmount,ct);
+    public async Task<bool> InvoiceAccountingMatchesAsync(Guid invoiceId,decimal principal,CancellationToken ct)
+    {
+        var recorded=await db.Database.SqlQuery<decimal>($"""
+            SELECT (
+              coalesce((SELECT sum("Amount") FROM app."CreditCardInstallments"
+                WHERE "InvoiceId"={invoiceId} AND "Status"<>'Cancelled'),0)
+              + coalesce((SELECT sum("Amount") FROM app."CreditCardAdjustments"
+                WHERE "InvoiceId"={invoiceId} AND (
+                  ("Kind" IN ('PurchaseEdit','PurchaseCancel') AND "SourceInvoiceId" IS NOT NULL AND "SourceInvoiceId"<>"InvoiceId")
+                  OR ("Kind"='ChargeCorrection' AND "SnapshotJson"->>'Allocation'='Principal')
+                )),0)
+            ) AS "Value"
+            """).SingleAsync(ct);
+        return recorded==principal;
+    }    public Task<Account?> AccountAsync(Guid id, CancellationToken ct)
         => db.Accounts.AsTracking().SingleOrDefaultAsync(x => x.Id == id, ct);
     public Task<Category?> CategoryAsync(Guid id, CancellationToken ct)
         => db.Categories.AsTracking().SingleOrDefaultAsync(x => x.Id == id, ct);
@@ -123,8 +149,13 @@ internal sealed class FinanceUnit(AppDbContext db, ITenantTransaction transactio
         var now = DateTimeOffset.UtcNow;
         db.Add(new SyncOperationReceipt { TenantId = tenantId, UserId = userId, OperationId = operationId,
             PayloadHash = payloadHash, ResponseJson = JsonSerializer.Serialize(receipt), CreatedAt = now });
+        // Existing APKs refresh all snapshots for this known generic event.
+        // AuditEntries retains the precise command name; only the sync envelope is aliased.
+        var syncEvent = action is nameof(UpdateCreditCardPurchaseCommand) or nameof(CancelCreditCardPurchaseCommand)
+            or nameof(AddCreditCardChargeCommand) or nameof(CorrectCreditCardChargeCommand)
+            ? nameof(MaintainResourceCommand) : action;
         db.Add(new FinancialOutboxRow { Id = Guid.NewGuid(), TenantId = tenantId, UserId = userId,
-            OperationId = operationId, ResourceId = receipt.ResourceId, EventType = action, CreatedAt = now });
+            OperationId = operationId, ResourceId = receipt.ResourceId, EventType = syncEvent, CreatedAt = now });
         await db.Database.ExecuteSqlInterpolatedAsync($"""
             INSERT INTO app."AuditEntries" ("Id","TenantId","UserId","Action","ResourceId","Outcome","CorrelationId","CreatedAt")
             VALUES ({Guid.NewGuid()},{tenantId},{userId},{action},{receipt.ResourceId},'Success',

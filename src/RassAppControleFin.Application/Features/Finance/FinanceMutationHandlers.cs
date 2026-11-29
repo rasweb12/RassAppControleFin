@@ -12,7 +12,7 @@ using RassAppControleFin.SharedKernel.Results;
 
 namespace RassAppControleFin.Application.Features.Finance;
 
-public sealed class FinanceMutationHandlers(IFinanceUnitFactory factory, IUserContext user, ITenantContext tenant) :
+public sealed partial class FinanceMutationHandlers(IFinanceUnitFactory factory, IUserContext user, ITenantContext tenant) :
     IRequestHandler<OpenAccountCommand, Result<MutationReceipt>>,
     IRequestHandler<UpdateAccountCommand, Result<MutationReceipt>>,
     IRequestHandler<MaintainResourceCommand, Result<MutationReceipt>>,
@@ -143,7 +143,7 @@ public sealed class FinanceMutationHandlers(IFinanceUnitFactory factory, IUserCo
                 if (c.Archive) category.Archive(); else category.Rename(c.Name);
                 break;
             case CreditCard card:
-                if (c.Archive && !card.Archive()) return Fail("CARD_STATE_INVALID", "Cartao ja esta arquivado ou possui saldo devedor.");
+                if (c.Archive && (await unit.HasOpenCardInvoiceAsync(card.Id,ct) || !card.Archive())) return Fail("CARD_STATE_INVALID", "Cartao ja esta arquivado ou possui saldo devedor.");
                 if (!c.Archive && card.IsArchived)
                 {
                     if (!card.Reactivate()) return Fail("CARD_STATE_INVALID", "Cartao nao pode ser reativado.");
@@ -322,16 +322,22 @@ public sealed class FinanceMutationHandlers(IFinanceUnitFactory factory, IUserCo
         var money = Money.Create(c.Amount, c.Currency);
         if (!ValidAccount(account, c.AccountVersion, c.Currency) || card.IsArchived || card.Currency != c.Currency)
             return Fail("CARD_PAYMENT_INVALID", "Conta, cartao ou moeda invalida.");
+        if (!await unit.InvoiceAccountingMatchesAsync(invoice.Id, invoice.TotalAmount - invoice.ChargesAmount, ct))
+            return Fail("CARD_RECONCILIATION_REQUIRED", "Fatura e parcelas divergentes. Concilie o historico antes de registrar pagamento.");
+        InvoicePaymentAllocation allocation;
         try
         {
-            invoice.RegisterPayment(money);
+            allocation = invoice.RegisterAllocatedPayment(money);
         }
         catch (InvalidOperationException)
         {
             return Fail("INVOICE_PAYMENT_INVALID", "O pagamento excede o saldo da fatura ou a fatura esta encerrada.");
         }
-        if (!account.TryApply(-money.Amount) || !card.TryPay(money))
-            return Fail("CARD_PAYMENT_INVALID", "Saldo ou pagamento invalido.");
+        if (!account.TryApply(-money.Amount))
+            return Fail("CARD_PAYMENT_INVALID", "Saldo da conta insuficiente para o pagamento informado.");
+        if (allocation.Principal > 0 && !card.TryPay(Money.Create(allocation.Principal, c.Currency)))
+            return Fail("CARD_PAYMENT_INVALID", "Divida principal divergente; concilie compras e fatura antes de pagar.");
+        if (allocation.Principal == 0) card.RecordInvoiceChange();
         var id = Guid.NewGuid();
         unit.CardMovement(card.Id, account.Id, null, money.Amount, c.Currency, "Payment", c.OccurredAt,
             c.Description.Trim(), id, invoice.Id);

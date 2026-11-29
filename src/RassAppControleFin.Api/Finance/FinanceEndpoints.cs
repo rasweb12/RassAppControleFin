@@ -7,11 +7,12 @@ using RassAppControleFin.SharedKernel.Results;
 
 namespace RassAppControleFin.Api.Finance;
 
-public static class FinanceEndpoints
+public static partial class FinanceEndpoints
 {
     public static void MapFinance(this WebApplication app)
     {
         var finance = app.MapGroup("/api/v1").RequireAuthorization().RequireRateLimiting("public-api");
+        MapCardCorrections(finance);
         finance.MapPost("/accounts", (OpenAccountRequest r, ISender s, HttpContext h, CancellationToken ct)
             => Send(s, new OpenAccountCommand(r.OperationId, r.Name, r.Currency, r.OpeningBalance, r.OverdraftLimit,
                 r.AccountType, r.Subtype, r.Institution, r.IncludeInNetWorth), h, ct))

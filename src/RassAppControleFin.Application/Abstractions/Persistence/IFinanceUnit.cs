@@ -10,6 +10,13 @@ public interface IFinanceUnitFactory { Task<Result<IFinanceUnit>> BeginAsync(Can
 public interface IFinanceUnit : IAsyncDisposable
 {
     Task<Result<ReceiptLookup>> ClaimAsync(Guid operationId, string payloadHash, CancellationToken ct);
+    Task<CreditCardPurchase?> CreditCardPurchaseAsync(Guid id, CancellationToken ct);
+    Task<IReadOnlyList<CreditCardInstallment>> CreditCardInstallmentsAsync(Guid purchaseId, CancellationToken ct);
+    Task<IReadOnlyList<CreditCardAdjustment>> CreditCardPurchaseAdjustmentsAsync(Guid purchaseId, CancellationToken ct);
+    Task<CreditCardAdjustment?> CreditCardAdjustmentAsync(Guid id, CancellationToken ct);
+    Task<IReadOnlyList<CreditCardAdjustment>> CreditCardChargeCorrectionsAsync(Guid id, CancellationToken ct);
+    Task<bool> HasOpenCardInvoiceAsync(Guid cardId, CancellationToken ct);
+    Task<bool> InvoiceAccountingMatchesAsync(Guid invoiceId, decimal principal, CancellationToken ct);
     Task<Account?> AccountAsync(Guid id, CancellationToken ct);
     Task<Category?> CategoryAsync(Guid id, CancellationToken ct);
     Task<CreditCard?> CardAsync(Guid id, CancellationToken ct);

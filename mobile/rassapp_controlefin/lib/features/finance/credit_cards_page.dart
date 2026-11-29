@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../core/network/api_client.dart';
 import 'finance_repository.dart';
+import 'credit_card_corrections_page.dart';
+import 'credit_card_payment_dialog.dart';
 
 class CreditCardsPage extends StatefulWidget {
   const CreditCardsPage({
@@ -122,7 +124,7 @@ class _CreditCardsPageState extends State<CreditCardsPage> {
         : RefreshIndicator(
             onRefresh: _load,
             child: ListView.separated(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 104),
               itemCount: _cards.length,
               separatorBuilder: (_, _) => const SizedBox(height: 12),
               itemBuilder: (_, index) {
@@ -172,6 +174,7 @@ class CreditCardDetailPage extends StatefulWidget {
 
 class _CreditCardDetailPageState extends State<CreditCardDetailPage> {
   List<CreditCardInvoiceSummary> _invoices = const [];
+  bool _paying = false;
   late CreditCardSummary _card;
   bool _loading = true;
   String? _error;
@@ -227,14 +230,6 @@ class _CreditCardDetailPageState extends State<CreditCardDetailPage> {
     if (input == null || !mounted) return;
 
     try {
-      debugPrint(
-        'CHECKPOINT12_PURCHASE_INPUT: '
-        'cardVersion=${_card.version}, '
-        'currency=${_card.currency}, '
-        'amount=${input.amount}, '
-        'installments=${input.installmentCount}, '
-        'descriptionLength=${input.description.length}',
-      );
       final state = await widget.repository.createCreditCardPurchase(
         tenantId: widget.tenantId,
         card: _card,
@@ -242,8 +237,8 @@ class _CreditCardDetailPageState extends State<CreditCardDetailPage> {
         amount: input.amount,
         description: input.description,
         installmentCount: input.installmentCount,
+        occurredAt: input.occurredAt,
       );
-      debugPrint('CHECKPOINT12_PURCHASE_WRITE_OK: $state');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -255,29 +250,18 @@ class _CreditCardDetailPageState extends State<CreditCardDetailPage> {
         ),
       );
       await _load();
-    } catch (error, stackTrace) {
-      if (error is ApiException) {
-        debugPrint(
-          'CHECKPOINT12_PURCHASE_API: '
-          'failure=${error.failure.name}, '
-          'status=${error.statusCode}, '
-          'message=${error.message}, '
-          'correlationId=${error.correlationId}',
-        );
-      } else {
-        debugPrint('CHECKPOINT12_PURCHASE_UNEXPECTED: $error');
+    } on ApiException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(error.message)));
       }
-
-      debugPrintStack(
-        label: 'CHECKPOINT12_PURCHASE_STACK',
-        stackTrace: stackTrace,
-      );
-
+    } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(
-              'Falha ao registrar ou atualizar a compra. Consulte o log.',
+              'Não foi possível confirmar a compra. Atualize as faturas antes de reenviar.',
             ),
           ),
         );
@@ -341,29 +325,33 @@ class _CreditCardDetailPageState extends State<CreditCardDetailPage> {
   }
 
   Future<void> _pay(CreditCardInvoiceSummary invoice) async {
-    final accounts = widget.accounts
-        .where((item) => !item.archived && item.currency == invoice.currency)
-        .toList(growable: false);
-    if (invoice.openAmount <= 0) return;
-    if (accounts.isEmpty) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Cadastre uma conta ativa em ${invoice.currency} para pagar esta fatura.',
-          ),
-        ),
-      );
-      return;
-    }
-    final input = await _showPaymentForm(context, invoice, accounts);
-    if (input == null || !mounted) return;
     try {
+      final paymentAccounts = await widget.repository.accounts(widget.tenantId);
+      final accounts = paymentAccounts
+          .where((item) => !item.archived && item.currency == invoice.currency)
+          .toList(growable: false);
+      if (invoice.openAmount <= 0) return;
+      if (accounts.isEmpty) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Cadastre uma conta ativa em ${invoice.currency} para pagar esta fatura.',
+            ),
+          ),
+        );
+        return;
+      }
+      if (!mounted) return;
+      final input = await _showPaymentForm(context, invoice, accounts);
+      if (input == null || !mounted) return;
+
       final state = await widget.repository.payCreditCardInvoice(
         tenantId: widget.tenantId,
         invoice: invoice,
         account: input.account,
         amount: input.amount,
+        occurredAt: input.occurredAt,
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -417,9 +405,26 @@ class _CreditCardDetailPageState extends State<CreditCardDetailPage> {
         : _error != null
         ? _RetryState(message: _error!, onRetry: _load)
         : ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 104),
             children: [
               _CreditCardTile(card: _card),
+              OutlinedButton.icon(
+                onPressed: () async {
+                  await Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => CreditCardCorrectionsPage(
+                        repository: widget.repository,
+                        tenantId: widget.tenantId,
+                        card: _card,
+                        categories: widget.categories,
+                      ),
+                    ),
+                  );
+                  if (mounted) await _load();
+                },
+                icon: const Icon(Icons.edit_note),
+                label: const Text('Compras, juros e correções'),
+              ),
               const SizedBox(height: 20),
               Text('Faturas', style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: 8),
@@ -460,8 +465,18 @@ class _CreditCardDetailPageState extends State<CreditCardDetailPage> {
                               SizedBox(
                                 height: 36,
                                 child: TextButton(
-                                  onPressed: invoice.openAmount > 0
-                                      ? () => _pay(invoice)
+                                  onPressed: invoice.openAmount > 0 && !_paying
+                                      ? () async {
+                                          if (_paying) return;
+                                          setState(() => _paying = true);
+                                          try {
+                                            await _pay(invoice);
+                                          } finally {
+                                            if (mounted) {
+                                              setState(() => _paying = false);
+                                            }
+                                          }
+                                        }
                                       : null,
                                   child: const Text('Pagar'),
                                 ),
@@ -532,6 +547,10 @@ class _CreditCardTile extends StatelessWidget {
               '${card.institution}${card.brand == null ? '' : ' · ${card.brand}'}\nUsado ${_money(card.outstanding, card.currency)} de ${_money(card.limit, card.currency)} · fecha dia ${card.closingDay}',
               style: TextStyle(color: Colors.white.withValues(alpha: .8)),
             ),
+            Text(
+              'Encargos em aberto ${_money(card.chargesOutstanding, card.currency)} · dívida total ${_money(card.totalOutstanding, card.currency)}',
+              style: TextStyle(color: Colors.white.withValues(alpha: .8)),
+            ),
           ],
         ),
       ),
@@ -597,18 +616,16 @@ class _PurchaseInput {
     this.amount,
     this.description,
     this.installmentCount,
+    this.occurredAt,
   );
   final CategorySummary category;
   final num amount;
   final String description;
   final int installmentCount;
+  final DateTime occurredAt;
 }
 
-class _PaymentInput {
-  const _PaymentInput(this.account, this.amount);
-  final AccountSummary account;
-  final num amount;
-}
+typedef _PaymentInput = CardInvoicePaymentInput;
 
 Future<_CardInput?> _showCardForm(BuildContext context) {
   return showDialog<_CardInput>(
@@ -782,6 +799,7 @@ class _PurchaseFormDialogState extends State<_PurchaseFormDialog> {
   late final TextEditingController _description;
   late final TextEditingController _installments;
   late CategorySummary _selected;
+  DateTime _purchaseDate = DateTime.now();
 
   @override
   void initState() {
@@ -815,9 +833,15 @@ class _PurchaseFormDialogState extends State<_PurchaseFormDialog> {
       return;
     }
 
-    Navigator.of(
-      context,
-    ).pop(_PurchaseInput(_selected, value, _description.text.trim(), count));
+    Navigator.of(context).pop(
+      _PurchaseInput(
+        _selected,
+        value,
+        _description.text.trim(),
+        count,
+        _purchaseDate,
+      ),
+    );
   }
 
   @override
@@ -857,6 +881,20 @@ class _PurchaseFormDialogState extends State<_PurchaseFormDialog> {
                 labelText: 'Parcelas (1 a 360)',
               ),
             ),
+            TextButton(
+              onPressed: () async {
+                final date = await showDatePicker(
+                  context: context,
+                  initialDate: _purchaseDate,
+                  firstDate: DateTime(2000),
+                  lastDate: DateTime(2100),
+                );
+                if (date != null && mounted) {
+                  setState(() => _purchaseDate = date);
+                }
+              },
+              child: Text('Data da compra: ${_date(_purchaseDate)}'),
+            ),
             TextField(
               controller: _description,
               maxLength: 500,
@@ -880,73 +918,12 @@ Future<_PaymentInput?> _showPaymentForm(
   BuildContext context,
   CreditCardInvoiceSummary invoice,
   List<AccountSummary> accounts,
-) async {
-  final amount = TextEditingController(
-    text: invoice.openAmount.toStringAsFixed(2),
-  );
-  AccountSummary selected = accounts.first;
-  final result = await showDialog<_PaymentInput>(
-    context: context,
-    useRootNavigator: true,
-    builder: (dialogContext) => StatefulBuilder(
-      builder: (context, setState) => AlertDialog(
-        title: const Text('Pagar fatura'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            DropdownButtonFormField<AccountSummary>(
-              initialValue: selected,
-              items: accounts
-                  .map(
-                    (item) =>
-                        DropdownMenuItem(value: item, child: Text(item.name)),
-                  )
-                  .toList(),
-              onChanged: (item) {
-                if (item != null) {
-                  setState(() => selected = item);
-                }
-              },
-              decoration: const InputDecoration(
-                labelText: 'Conta de pagamento',
-              ),
-            ),
-            TextField(
-              controller: amount,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              decoration: const InputDecoration(labelText: 'Valor (R\$)'),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () =>
-                Navigator.of(dialogContext, rootNavigator: true).pop(),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () {
-              final value = _number(amount.text);
-              if (value == null || value <= 0 || value > invoice.openAmount) {
-                return;
-              }
-              Navigator.of(
-                dialogContext,
-                rootNavigator: true,
-              ).pop(_PaymentInput(selected, value));
-            },
-            child: const Text('Pagar'),
-          ),
-        ],
-      ),
-    ),
-  );
-  amount.dispose();
-  return result;
-}
-
+) => showDialog<CardInvoicePaymentInput>(
+  context: context,
+  useRootNavigator: true,
+  builder: (_) =>
+      CardInvoicePaymentDialog(invoice: invoice, accounts: accounts),
+);
 num? _number(String value) {
   var normalized = value.trim();
   if (normalized.contains(',') && normalized.contains('.')) {
