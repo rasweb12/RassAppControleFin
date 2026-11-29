@@ -250,7 +250,9 @@ public sealed class FinanceReadStore(AppDbContext db, FinanceUnitFactory factory
 
         var historicalFrom = new DateTimeOffset(q.AnchorMonth.AddMonths(1 - q.HistoricalMonths).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
         var historicalTo = new DateTimeOffset(q.AnchorMonth.AddMonths(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
-        var forecastFrom = historicalTo;
+        // Pending entries in the selected month are still forecasts, never realized expenses.
+        // Keep the existing following-month horizon while including the anchor month's pending rows.
+        var forecastFrom = new DateTimeOffset(q.AnchorMonth.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
         var forecastTo = new DateTimeOffset(q.AnchorMonth.AddMonths(1 + q.ForecastMonths).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
 
         // These monthly totals deliberately use the same Posted transaction semantics as DashboardAsync.

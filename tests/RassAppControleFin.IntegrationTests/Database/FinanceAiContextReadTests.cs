@@ -62,6 +62,18 @@ public sealed class FinanceAiContextReadTests(PostgresFixture fixture)
             new DateTimeOffset(2026, 12, 10, 0, 0, 0, TimeSpan.Zero), "synthetic", spent.Value.SourceVersion!.Value), default);
         Assert.True(pending.IsSuccess, pending.Error?.Code);
 
+        foreach (var (date, amount) in new[]
+        {
+            (new DateTimeOffset(2026, 11, 29, 12, 0, 0, TimeSpan.Zero), 12m),
+            (new DateTimeOffset(2026, 10, 29, 12, 0, 0, TimeSpan.Zero), 33m),
+            (new DateTimeOffset(2027, 2, 1, 12, 0, 0, TimeSpan.Zero), 44m)
+        })
+        {
+            var scheduled = await handler.Handle(new CreateTransactionCommand(Guid.NewGuid(), account.Value.ResourceId,
+                expense.Value.ResourceId, amount, "BRL", "Expense", "Pending", date, "synthetic",
+                spent.Value.SourceVersion!.Value), default);
+            Assert.True(scheduled.IsSuccess, scheduled.Error?.Code);
+        }
         var read = new FinanceReadStore(db, factory, NullLogger<FinanceReadStore>.Instance);
         var snapshot = await read.AiSnapshotAsync(new FinanceAiContextQuery(new DateOnly(2026, 11, 1), 2, 2), default);
         var dashboard = await read.DashboardAsync(new DashboardQuery(
@@ -75,7 +87,14 @@ public sealed class FinanceAiContextReadTests(PostgresFixture fixture)
         Assert.Contains(snapshot.Value.RealizedCategories, row => row.Category == $"IA Despesa {marker}" && row.Expense == 320m);
         Assert.Contains(snapshot.Value.Forecasts, row => row.Month == new DateOnly(2026, 12, 1)
             && row.Flow == "Expense" && row.Amount == 150m);
-        Assert.DoesNotContain(snapshot.Value.Forecasts, row => row.Amount == 320m);
+        Assert.Contains(snapshot.Value.Forecasts, row => row.Month == new DateOnly(2026, 11, 1)
+            && row.Flow == "Expense" && row.Amount == 12m);
+        Assert.Equal(2, snapshot.Value.Forecasts.Count);
+        Assert.DoesNotContain(snapshot.Value.Forecasts, row => row.Amount is 33m or 44m or 320m);
+        Assert.All(snapshot.Value.Forecasts, row => Assert.Equal($"IA Despesa {marker}", row.Category));
+        var realizedOnly = await read.AiSnapshotAsync(new FinanceAiContextQuery(new DateOnly(2026, 11, 1), 2, 0), default);
+        Assert.True(realizedOnly.IsSuccess, realizedOnly.Error?.Code);
+        Assert.Empty(realizedOnly.Value.Forecasts);
         var monthly = snapshot.Value.RealizedMonths.Single(row => row.Month == new DateOnly(2026, 10, 1) && row.Currency == "BRL");
         var dashboardMetric = dashboard.Value.Metrics.Single(row => row.Currency == "BRL");
         Assert.Equal(dashboardMetric.Income, monthly.Income);
