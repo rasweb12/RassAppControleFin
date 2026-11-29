@@ -254,3 +254,16 @@ SuperAdmin e conciliação Nubank fora dos bloqueios. Nenhuma nova alteração N
 Privacidade não homologada ficou em validation; exclusão efetiva permanece bloqueada.
 Admin.Web validado localmente, não publicado como site separado no Render. Gates e limites
 estão no relatório; não declarar MVP integralmente homologado/GO público por este fechamento.
+
+## Decisão e execução final — Production1.0.0 — 29/11/2026
+
+PO aprovou login TenantAdmin e determinou consolidar tecnicamente Production sem tocar
+Neon, migrations, credenciais ou Nubank e sem exigir exclusão efetiva como bloqueio técnico.
+Parecer GO TÉCNICO no escopo do [relatório final](homologacao/FECHAMENTO_PRODUCTION_20261129.md),
+que substitui os estados de execução anteriores desta rodada; não equivale a conformidade Play.
+main/API: d0b34ab9b2142474800b786b4da1e4d202c65ac4, live, status1.0.0/Production e health200.
+Admin.Web executando Production no Windows/HTTPS local https://127.0.0.1:5083, APIHTTPS Render,
+certificado confiável e sessões preservados; nenhum site público ou serviço pago criado.
+FlutterProduction1.0.0+1, APK/AAB assinados e APK atualizado nos dois dispositivos, hash verificado.
+CI499 aprovados;46 focados relacionados; nenhuma dependência externa atualizada.
+Exclusão efetiva permanece PENDENTE e publicação Play exclusivamente manual do PO.
