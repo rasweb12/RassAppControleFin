@@ -65,6 +65,48 @@ public sealed class AdminGatewaySessionTests
         Assert.Equal(0, transport.Calls);
     }
 
+    [Fact]
+    public async Task Tenant_panel_does_not_call_global_administration_for_active_tenant_admin()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "rass-tenant-panel-test-" + Guid.NewGuid().ToString("N"));
+        var tickets = new DiskTicketStore(directory, new EphemeralDataProtectionProvider());
+        var session = new AuthSessionDto(Guid.NewGuid(), "synthetic-access", "synthetic-session", "synthetic-subject",
+            DateTimeOffset.UtcNow.AddMinutes(10), DateTimeOffset.UtcNow.AddHours(1));
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(DiskTicketStore.SessionClaim, JsonSerializer.Serialize(session))], "test"));
+        try
+        {
+            await tickets.StoreAsync(new AuthenticationTicket(principal,
+                new AuthenticationProperties { ExpiresUtc = session.SessionExpiresAt }, "test"));
+            using var transport = new TenantOnlyTransport();
+            using var client = new HttpClient(transport) { BaseAddress = new Uri("https://api.invalid") };
+            var resolver = new ApiAdminAccessResolver(new ApiGateway(new Factory(client), new UnavailableCircuit(), tickets));
+            var requirement = new Microsoft.AspNetCore.Authorization.AuthorizationHandlerContext(
+                [new AdminAccessRequirement(false)], principal, null);
+            await new AdminAccessHandler(resolver).HandleAsync(requirement);
+            Assert.True(requirement.HasSucceeded);
+            Assert.Equal(1, transport.TenantCalls);
+        }
+        finally
+        {
+            if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    private sealed class TenantOnlyTransport : HttpMessageHandler
+    {
+        public int TenantCalls { get; private set; }
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            if (request.RequestUri!.AbsolutePath != "/api/v1/tenants")
+                throw new InvalidOperationException("Tenant panel must not depend on global administration.");
+            TenantCalls++;
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = JsonContent.Create(new { success = true, data = new[] { new { id = Guid.NewGuid(), name = "Synthetic tenant", role = "TenantAdmin" } } })
+            });
+        }
+    }
     private sealed class UnavailableCircuit : AuthenticationStateProvider
     {
         public override Task<AuthenticationState> GetAuthenticationStateAsync()

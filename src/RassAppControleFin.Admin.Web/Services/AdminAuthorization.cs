@@ -8,10 +8,25 @@ namespace RassAppControleFin.Admin.Web.Services;
 public interface IAdminAccessResolver
 {
     Task<AdminAccessLevel> ResolveAsync(ClaimsPrincipal principal, CancellationToken cancellationToken);
+    Task<AdminAccessLevel> ResolveTenantPanelAsync(ClaimsPrincipal principal, CancellationToken cancellationToken)
+        => ResolveAsync(principal, cancellationToken);
 }
 
 public sealed class ApiAdminAccessResolver(ApiGateway gateway) : IAdminAccessResolver
 {
+    public async Task<AdminAccessLevel> ResolveTenantPanelAsync(ClaimsPrincipal principal, CancellationToken cancellationToken)
+    {
+        var tenants = await gateway.SendForPrincipalAsync<IReadOnlyList<TenantDto>>(principal, HttpMethod.Get,
+            "/api/v1/tenants", null, cancellationToken);
+        if (tenants?.Success == true && tenants.Data is not null
+            && AdminAccessPolicy.From(false, tenants.Data.Select(tenant => tenant.Role)) == AdminAccessLevel.TenantAdmin)
+            return AdminAccessLevel.TenantAdmin;
+        // Global-only administrators retain access; ordinary users gain no authority.
+        var dashboard = await gateway.SendForPrincipalAsync<PlatformDashboardDto>(principal, HttpMethod.Get,
+            "/api/v1/platform/dashboard", null, cancellationToken);
+        return dashboard?.Success == true && dashboard.Data is not null
+            ? AdminAccessLevel.SuperAdmin : AdminAccessLevel.None;
+    }
     public async Task<AdminAccessLevel> ResolveAsync(ClaimsPrincipal principal, CancellationToken cancellationToken)
     {
         var dashboard = await gateway.SendForPrincipalAsync<PlatformDashboardDto>(principal, HttpMethod.Get,
@@ -32,7 +47,9 @@ public sealed class AdminAccessHandler(IAdminAccessResolver resolver) : Authoriz
     protected override async Task HandleRequirementAsync(AuthorizationHandlerContext context, AdminAccessRequirement requirement)
     {
         if (context.User.Identity?.IsAuthenticated != true) return;
-        var level = await resolver.ResolveAsync(context.User, CancellationToken.None);
+        var level = requirement.PlatformOnly
+            ? await resolver.ResolveAsync(context.User, CancellationToken.None)
+            : await resolver.ResolveTenantPanelAsync(context.User, CancellationToken.None);
         if (level == AdminAccessLevel.SuperAdmin || (!requirement.PlatformOnly && level == AdminAccessLevel.TenantAdmin))
             context.Succeed(requirement);
     }

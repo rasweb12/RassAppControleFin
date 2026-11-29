@@ -43,7 +43,15 @@ public static class ServerAuthentication
         builder.Services.AddCascadingAuthenticationState();
         builder.Services.AddHttpClient("api-session", client =>
             client.BaseAddress = new Uri(builder.Configuration["Api:BaseUrl"] ?? "http://localhost:5080"))
-            .RemoveAllLoggers().AddStandardResilienceHandler(options => options.Retry.DisableForUnsafeHttpMethods());
+            .RemoveAllLoggers().AddStandardResilienceHandler(options =>
+            {
+                // Sign-in includes provider exchange and session persistence. Bound
+                // the wait without retrying POST or misclassifying transport failure.
+                options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(30);
+                options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(35);
+                options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(60);
+                options.Retry.DisableForUnsafeHttpMethods();
+            });
         builder.Services.AddScoped<ApiGateway>();
     }
 

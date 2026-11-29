@@ -156,3 +156,73 @@ Concessão SuperAdmin solicitada: identidade verificada, ainda não executada po
 na execução da credencial administrativa isolada. Nenhuma inferência de ausência de
 papéis foi feita a partir de leitura filtrada por RLS. Exclusão efetiva e conciliação
 real permanecem pendentes. Nenhuma atualização de main, Render ou dados reais nesta rodada.
+
+## Diretriz vigente do PO — finalização definitiva — 29/11/2026
+
+Esta decisão prevalece sobre as restrições históricas incompatíveis acima.
+Conciliação real Nubank RETIRADA DO ESCOPO; não é bloqueio do MVP. Lançamentos
+preservados, sem novas investigações, testes ou correções dessa conciliação.
+FIN-04 sintético e Dashboard Markdown mantêm seus aceites.
+
+Autorizadas as operações necessárias de consolidação, integração Git, migrations,
+deploy, instalação e limpeza controlada. Não confundir autorização com execução.
+Proibidos: excluir branches Neon; upload/publicação Google Play; alterar lançamentos
+reais Nubank; excluir dados reais, credenciais ou evidências necessárias; ampliar produto.
+
+Base inspecionada: validation/d7a3eb0; main permanece9569a18. Documentos locais de
+outras sessões preservados. Nenhuma nova operação remota realizada nesta retomada.
+Admin.Web:19 testes focados já aprovados, sem repetição. Concessão SuperAdmin continua
+pendente da conexão administrativa isolada; exclusão operacional depende também da
+credencial de gerenciamento do provedor. Nenhuma senha será redefinida como atalho.
+
+PO solicitou orientação para disponibilizar as credenciais. Comando local preparado:
+scripts/operations/Set-LocalFinalizationCredential.ps1, com entrada oculta, armazenamento
+DPAPI limitado ao usuário Windows, ACL privada e destino ignorado pelo Git. O comando
+não conecta a banco/provedor, não aplica DDL, não concede permissões e não exclui dados.
+Sintaxe PowerShell e exclusão do destino pelo Git verificadas; credenciais reais ainda
+não fornecidas/validadas. Não inventar credencial ou declarar integração concluída.
+
+Próximo desbloqueio operacional: PO disponibilizar credenciais pelo comando local;
+a execução segue da integração controlada e homologação sintética. Não gerar artefatos
+como finais enquanto exclusão/controles e gates indispensáveis não estiverem validados.
+Status: MVP NO-GO. Play permanece exclusivamente manual pelo PO.
+
+## Simplificação administrativa — decisão vigente do PO — 29/11/2026
+
+SuperAdmin RETIRADO dos requisitos e bloqueios do MVP. Acesso Admin.Web utiliza a
+mesma autenticação do aplicativo e vínculo TenantAdmin ativo; User permanece403.
+A credencial administrativa global não é dependência para autorizar TenantAdmin.
+A role isolada foi configurada e validada por VerifyFull sob autorização expressa,
+mas não foi concedido SuperAdmin, não foi configurada no Render e não será exigida
+para esta entrega. Credencial criptografada e fora do Git; nunca publicar seu valor.
+
+Leitura com escopo da identidade autorizada confirmou TenantAdmin ativo no tenant
+pessoal existente. Nenhum vínculo, perfil, usuário, senha pessoal ou RLS foi alterado.
+Guard de entrada agora consulta vínculos primeiro e autoriza TenantAdmin sem chamada
+à administração global. Perfis globais continuam sujeitos à política específica.
+20 testes focados aprovados, incluindo HTTP403, renovação de sessão e novo teste que
+falha se a autorização TenantAdmin tentar chamar plataforma global.
+
+Admin.Web local Release iniciado em http://127.0.0.1:5082/login com API HTTPS existente;
+formulário200, autenticação compartilhada e ausência de cadastro público confirmados.
+Login real do PO solicitado pela interface, aguardando resultado; não declarar concluído.
+Não houve concessão SuperAdmin, mudança no Nubank, migration ou novo deploy nesta etapa.
+Conciliação Nubank permanece fora do escopo; exclusão efetiva e demais gates não recebem
+aceite automático por este ajuste. Nenhuma branch Neon nem artefato histórico removido.
+
+### Resultado adicional — autenticação Admin.Web local
+
+Primeira tentativa manual do PO não chegou a criar ticket local. Log api-session
+registrou TimeoutRejectedException em 10s, sem comprovar credenciais inválidas ou
+recusa por perfil. Consulta pontual E17 na janela Render sem eventos; não atribuir
+causa ao Neon por ausência de logs. Readiness público200 em601ms após a tentativa.
+
+Cliente web agora espera até30s por tentativa/35s totais, com janela do circuit breaker
+compatível e sem retries de POST. Login diferencia error=unavailable de recusa de dados.
+21/21 testes focados aprovados: regressão de perfis/tickets, TenantAdmin sem consulta
+global e configuração de timeout com POST sintético executado exatamente uma vez.
+Primeiro build falhou por DLL bloqueada pelo host local; identificado e encerrado
+somente esse host, recompilado e reiniciado com os mesmos dados/chaves de sessão.
+O primeiro teste novo falhou por falta de AuthenticationStateProvider no host de teste;
+fixture passou a registrar Razor/InteractiveServer como o programa real. TRX preservados.
+Reteste manual do PO solicitado, ainda sem aceite de login/painel nesta documentação.

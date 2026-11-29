@@ -4,7 +4,7 @@
 <header><strong>RASS Admin</strong></header>
 <main class="login">
     <h1>Entrar</h1>
-    @if (Error is not null) { <p role="alert">Nao foi possivel entrar. Verifique seus dados e tente novamente.</p> }
+    @if (Error is not null) { <p role="alert">@(Error == "unavailable" ? "A autenticacao esta temporariamente indisponivel. Tente novamente em instantes." : "Nao foi possivel entrar. Verifique seus dados e tente novamente.")</p> }
     <form method="post" action="/auth/session" data-enhance="false">
         <AntiforgeryToken />
         <label>E-mail<input name="email" type="email" autocomplete="username" required maxlength="254" /></label>
