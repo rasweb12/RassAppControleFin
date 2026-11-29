@@ -28,3 +28,15 @@ Exclusão operacional continua pendente; a chave de gerenciamento do provedor n�
 localizada no armazenamento local. Geração de artefatos finais depende dos gates efetivos.
 Documentos preexistentes e evidências privadas preservados. Nenhuma escrita no Nubank,
 exclusão de branch Neon ou operação Google Play. MVP NO-GO até as validações restantes.
+
+## Validação real confirmada pelo PO
+
+Após a atualização local, o PO informou: "Abriu Status do sistema".
+Login no Admin.Web local usando as mesmas credenciais existentes do aplicativo,
+API Production existente e vínculo TenantAdmin ativo previamente conferido.
+Não houve cadastro, concessão de perfil, SuperAdmin, mudança de senha pessoal ou RLS.
+Nenhuma connection string administrativa foi configurada no processo Admin.Web.
+Aceite limitado a login e abertura do painel nesse ambiente; não equivale a publicação
+remota do Admin.Web nem a homologação de exclusão ou todos os gates do MVP.
+A primeira tentativa terminou no timeout10s; sucesso posterior não determina a causa
+remota histórica. Confirmados21 testes locais e o resultado manual real do reteste.

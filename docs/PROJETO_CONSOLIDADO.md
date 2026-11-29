@@ -226,3 +226,11 @@ somente esse host, recompilado e reiniciado com os mesmos dados/chaves de sessã
 O primeiro teste novo falhou por falta de AuthenticationStateProvider no host de teste;
 fixture passou a registrar Razor/InteractiveServer como o programa real. TRX preservados.
 Reteste manual do PO solicitado, ainda sem aceite de login/painel nesta documentação.
+
+### Aceite da execução Admin.Web — retorno do PO
+
+PO confirmou "Abriu Status do sistema" no reteste local, com as mesmas credenciais
+do aplicativo e TenantAdmin ativo. Login/painel validados nesse escopo, sem SuperAdmin
+ou configuração da conexão administrativa global no Admin.Web. Credencial isolada
+não é bloqueio do acesso TenantAdmin. Publicação remota e demais gates continuam
+separados; não declarar MVP concluído ou exclusão efetiva com base neste resultado.
