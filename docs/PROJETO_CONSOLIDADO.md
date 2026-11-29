@@ -4,6 +4,43 @@ Referência de 27/11/2026. **MVP NO-GO; publicação manual exclusiva do PO.**
 Documento central de referências; os históricos permanecem preservados.
 
 
+## Decisão PO e incremento — 29/11/2026
+
+FIN-04 9569a18 APROVADO COM RESSALVAS nos cenários sintéticos; conciliação real pendente.
+Dashboard Markdown corrigido em ecfd6c9 e conferido no Android com resposta real;
+PO confirmou no celular. Cinco testes/analyze limpos; valores e identidade visual preservados.
+Privacidade avançou em seis testes PostgreSQL local e55 unitários focados; salto de fase
+no journal corrigido. Exclusão efetiva/enforcement de sessões/provedor permanecem pendentes.
+Não declarar conformidade ou Completed. Nenhuma alteração desse schema no Neon.
+API/main9569a18 preservados; candidato novo em validation. MVP/Google Play NO-GO.
+Evidências: [ENCAMINHAMENTOS_FIN04_20261129.md](homologacao/ENCAMINHAMENTOS_FIN04_20261129.md).
+## Checkpoint vigente — 29/11/2026 — FIN-04
+
+- Código/API/Android candidato: 9569a1828039ec301a3f9abda8c1a5bf537738ee.
+  main e validation remotas contêm o mesmo código; documentos históricos locais preservados.
+- CI validation 46217400400: 188 unitários .NET, 5 arquitetura, 185 integrações PostgreSQL/API,
+  101 Flutter; sem falhas/ignorados nas suítes .NET, análise Flutter limpa.
+- Migration 23 CreditCardInvoiceCorrections aplicada transacionalmente após CI verde;
+  integridade das 32 tabelas preexistentes confirmada sem mudanças em linhas financeiras.
+  Snapshot anterior preservado e PITR 21600s verificado; snapshot adicional recusado pelo limite.
+- Render dep-dc5p78gae00c73f2tsig live no SHA candidato; health/live e health/ready 200.
+- APK Production assinado atualizado com install -r no emulador e no celular autorizado,
+  dados e sessões preservados, sem repetir login E17 e sem operações na Google Play.
+- FIN-04 Android sintético: novembro 3014,57 pago em 2600+414,57 em 02/11;
+  dezembro 3011,89 pago antecipadamente em 27/11. Três débitos, soma 6026,46,
+  conta sintética zerada e limite recomposto. Não corresponde a reparo do Nubank real.
+- Edição Android de compra sintética 100→120 recalculou parcela/fatura/limite; cancelamento
+  lógico e créditos em fatura futura também passaram no Android, preservando faturas pagas.
+- IA: resposta real observada no celular após autorização específica para contexto Gemini;
+  receitas 3007 e despesas 568 conferem. Markdown literal no Dashboard permanece P2.
+  Logs Render da janela consultada não forneceram correlação/provedor; não inventar essa evidência.
+- Sem rede, correção online exibiu erro e não foi enfileirada; conexão e sessão preservadas.
+  Após force-stop e reabertura, novembro/dezembro quitados e ajuste futuro zerado persistiram.
+- Exclusão efetiva de conta continua sem adaptadores operacionais homologados. Não declarar
+  conformidade Play. Nenhuma publicação pública está autorizada.
+- Detalhes: [FIN04_CORRECOES_20261128.md](homologacao/FIN04_CORRECOES_20261128.md).
+
+As seções seguintes preservam decisões históricas; este checkpoint prevalece quanto ao estado atual.
 ## Diretriz vigente — 28/11/2026
 
 A autorização de finalização do PO substitui as suspensões operacionais históricas abaixo.
@@ -111,3 +148,98 @@ Correção DevSecOps local: RestoreProtected com escrita e confirmação antes d
 apagamento; barreiras de operações/restauração preparadas; posse validada nos efeitos
 simulados; retomada com novas instâncias e snapshots testada. API/provedor reais não
 integrados. Execução da exclusão e migrations permanecem bloqueadas; nenhum commit criado.
+## Incremento local — controle de acesso Admin.Web — 29/11/2026
+
+Políticas no servidor e HTTP403 para perfis sem autorização; 19 testes focados aprovados.
+Evidências e limites: [ADMIN_ACCESS_20261129](homologacao/ADMIN_ACCESS_20261129.md).
+Concessão SuperAdmin solicitada: identidade verificada, ainda não executada por falta
+na execução da credencial administrativa isolada. Nenhuma inferência de ausência de
+papéis foi feita a partir de leitura filtrada por RLS. Exclusão efetiva e conciliação
+real permanecem pendentes. Nenhuma atualização de main, Render ou dados reais nesta rodada.
+
+## Diretriz vigente do PO — finalização definitiva — 29/11/2026
+
+Esta decisão prevalece sobre as restrições históricas incompatíveis acima.
+Conciliação real Nubank RETIRADA DO ESCOPO; não é bloqueio do MVP. Lançamentos
+preservados, sem novas investigações, testes ou correções dessa conciliação.
+FIN-04 sintético e Dashboard Markdown mantêm seus aceites.
+
+Autorizadas as operações necessárias de consolidação, integração Git, migrations,
+deploy, instalação e limpeza controlada. Não confundir autorização com execução.
+Proibidos: excluir branches Neon; upload/publicação Google Play; alterar lançamentos
+reais Nubank; excluir dados reais, credenciais ou evidências necessárias; ampliar produto.
+
+Base inspecionada: validation/d7a3eb0; main permanece9569a18. Documentos locais de
+outras sessões preservados. Nenhuma nova operação remota realizada nesta retomada.
+Admin.Web:19 testes focados já aprovados, sem repetição. Concessão SuperAdmin continua
+pendente da conexão administrativa isolada; exclusão operacional depende também da
+credencial de gerenciamento do provedor. Nenhuma senha será redefinida como atalho.
+
+PO solicitou orientação para disponibilizar as credenciais. Comando local preparado:
+scripts/operations/Set-LocalFinalizationCredential.ps1, com entrada oculta, armazenamento
+DPAPI limitado ao usuário Windows, ACL privada e destino ignorado pelo Git. O comando
+não conecta a banco/provedor, não aplica DDL, não concede permissões e não exclui dados.
+Sintaxe PowerShell e exclusão do destino pelo Git verificadas; credenciais reais ainda
+não fornecidas/validadas. Não inventar credencial ou declarar integração concluída.
+
+Próximo desbloqueio operacional: PO disponibilizar credenciais pelo comando local;
+a execução segue da integração controlada e homologação sintética. Não gerar artefatos
+como finais enquanto exclusão/controles e gates indispensáveis não estiverem validados.
+Status: MVP NO-GO. Play permanece exclusivamente manual pelo PO.
+
+## Simplificação administrativa — decisão vigente do PO — 29/11/2026
+
+SuperAdmin RETIRADO dos requisitos e bloqueios do MVP. Acesso Admin.Web utiliza a
+mesma autenticação do aplicativo e vínculo TenantAdmin ativo; User permanece403.
+A credencial administrativa global não é dependência para autorizar TenantAdmin.
+A role isolada foi configurada e validada por VerifyFull sob autorização expressa,
+mas não foi concedido SuperAdmin, não foi configurada no Render e não será exigida
+para esta entrega. Credencial criptografada e fora do Git; nunca publicar seu valor.
+
+Leitura com escopo da identidade autorizada confirmou TenantAdmin ativo no tenant
+pessoal existente. Nenhum vínculo, perfil, usuário, senha pessoal ou RLS foi alterado.
+Guard de entrada agora consulta vínculos primeiro e autoriza TenantAdmin sem chamada
+à administração global. Perfis globais continuam sujeitos à política específica.
+20 testes focados aprovados, incluindo HTTP403, renovação de sessão e novo teste que
+falha se a autorização TenantAdmin tentar chamar plataforma global.
+
+Admin.Web local Release iniciado em http://127.0.0.1:5082/login com API HTTPS existente;
+formulário200, autenticação compartilhada e ausência de cadastro público confirmados.
+Login real do PO solicitado pela interface, aguardando resultado; não declarar concluído.
+Não houve concessão SuperAdmin, mudança no Nubank, migration ou novo deploy nesta etapa.
+Conciliação Nubank permanece fora do escopo; exclusão efetiva e demais gates não recebem
+aceite automático por este ajuste. Nenhuma branch Neon nem artefato histórico removido.
+
+### Resultado adicional — autenticação Admin.Web local
+
+Primeira tentativa manual do PO não chegou a criar ticket local. Log api-session
+registrou TimeoutRejectedException em 10s, sem comprovar credenciais inválidas ou
+recusa por perfil. Consulta pontual E17 na janela Render sem eventos; não atribuir
+causa ao Neon por ausência de logs. Readiness público200 em601ms após a tentativa.
+
+Cliente web agora espera até30s por tentativa/35s totais, com janela do circuit breaker
+compatível e sem retries de POST. Login diferencia error=unavailable de recusa de dados.
+21/21 testes focados aprovados: regressão de perfis/tickets, TenantAdmin sem consulta
+global e configuração de timeout com POST sintético executado exatamente uma vez.
+Primeiro build falhou por DLL bloqueada pelo host local; identificado e encerrado
+somente esse host, recompilado e reiniciado com os mesmos dados/chaves de sessão.
+O primeiro teste novo falhou por falta de AuthenticationStateProvider no host de teste;
+fixture passou a registrar Razor/InteractiveServer como o programa real. TRX preservados.
+Reteste manual do PO solicitado, ainda sem aceite de login/painel nesta documentação.
+
+### Aceite da execução Admin.Web — retorno do PO
+
+PO confirmou "Abriu Status do sistema" no reteste local, com as mesmas credenciais
+do aplicativo e TenantAdmin ativo. Login/painel validados nesse escopo, sem SuperAdmin
+ou configuração da conexão administrativa global no Admin.Web. Credencial isolada
+não é bloqueio do acesso TenantAdmin. Publicação remota e demais gates continuam
+separados; não declarar MVP concluído ou exclusão efetiva com base neste resultado.
+
+## Restrição operacional vigente — retorno do PO
+
+PO determinou nao mexer no Neon e priorizar Production. A partir deste retorno,
+sem novas senhas/roles, DDL, migrations, exclusoes de identidades ou dados no Neon.
+SuperAdmin fora dos requisitos; TenantAdmin existente entrou no Admin.Web local.
+Integração Production limitada ao código aprovado compatível com o schema já existente.
+Mudanças de privacidade não homologadas permanecem em validation; exclusão efetiva
+não será declarada concluída nem ativada por esta integração. Nenhuma operação Play.

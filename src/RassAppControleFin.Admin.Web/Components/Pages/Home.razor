@@ -1,5 +1,5 @@
 @page "/"
-@attribute [Authorize]
+@attribute [Authorize(Policy = AdminAuthorization.TenantOrPlatform)]
 @inject SystemClient Client
 @inject AdminAccessClient Access
 @implements IDisposable

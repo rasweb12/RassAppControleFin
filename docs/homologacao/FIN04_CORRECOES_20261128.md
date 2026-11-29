@@ -54,7 +54,7 @@ A tabela nova tem chave/FKs de tenant+usuário, RLS e FORCE RLS, e runtime somen
 SELECT/INSERT. UPDATE/DELETE não são concedidos. Não cria role nem concede privilégios globais.
 
 Up aplicado somente no PostgreSQL local 127.0.0.1:55432/rass_sprint1_tests nesta evidência.
-Production permanece na migration 22 até a publicação compatível e a validação específica.
+Na etapa inicial, Production ainda estava na migration 22; a publicação da 23 está registrada abaixo.
 Backup anterior local: baseline-m22-before-fin04.dump,
 SHA-256 7109C632438A3B9AD1EC3C252C20D6A5F3AB4B1EFC3704A1B9C962191AEB1615.
 
@@ -110,3 +110,71 @@ de exclusão de conta. Exclusão efetiva continua bloqueada; não declarar confo
   de cartões não previstos, em vez de oferecer implementação silenciosa em produção.
 - Outbox permanece compatível com APKs anteriores; auditoria preserva o comando preciso.
 - flutter analyze final retornou No issues found; não equivale a homologação Android.
+## Publicação controlada do candidato 9569a18
+
+- CI validation 46217400400 concluído com sucesso: 188 unitários .NET, cinco arquitetura,
+  185 integrações PostgreSQL/API, 101 Flutter; análise estática limpa e APK debug CI gerado.
+- Migration 23 aplicada em Production em 2026-11-29T02:52:57.757Z (UTC), após CI verde.
+  Transação com guard da migration 22, timeout de lock 10s, timeout de execução 60s,
+  comparação de contagem e digest de todas as 32 tabelas app preexistentes, exceto histórico EF.
+  Quinze contas e quatro faturas preservadas. Digest conjunto original: 2ec0cc673ca6181ae86b5704fadc7499.
+  Nenhuma linha financeira preexistente foi corrigida/excluída. Histórico EF agora tem 23 entradas.
+- RLS/FORCE confirmados; runtime SELECT/INSERT true, UPDATE/DELETE false na tabela de ajustes.
+- Snapshot adicional recusado por limite do plano. Snapshot snap-muddy-wind-b6kzjsw4 preservado;
+  retenção PITR do projeto confirmada em 21600s. Ponto anterior à alteração: timestamp acima,
+  LSN 0/36DE000. Não foi executada restauração nem removido backup/branch Neon.
+- main avançou normalmente de 2c61ee5 para 9569a1828039ec301a3f9abda8c1a5bf537738ee,
+  contendo somente 607b288 (rótulo estorno), 6be6f8c (contexto IA) e 9569a18 (FIN04).
+- APK productionRelease 1.0.0+1 compilado e reempacotado sem cache; assinatura v2 RSA4096
+  preservada, pacote com.rassapp.rassapp_controlefin, SDK 24/36, não-debuggable.
+  SHA-256 BD7F2DCE23C4DF1E6AB2D8CE15783B03933BB9C8B129012D099B943E981B0B89.
+  URL HTTPS Render e nova tela de correções confirmadas no código nativo empacotado;
+  endpoint local 10.0.2.2:5080 ausente. Não houve acesso à Play Console.
+- Homologação Android ainda pendente no momento deste registro; não equivale a aceite FIN04.
+## Fechamento Android integrado — 29/11/2026
+
+Candidato 9569a18, APK productionRelease assinado, API Render efetivamente live no mesmo SHA.
+Atualizações install -r confirmadas em emulator-5554 e no celular autorizado (serial xg6…8pt4),
+sem limpar dados, desinstalar ou repetir E17. O celular restaurou a sessão e o PO gerou o Insight;
+a automação de toques físicos foi bloqueada por INJECT_EVENTS e nenhuma segurança foi alterada.
+Os cenários financeiros novos abaixo foram executados no emulador, com a identidade sintética
+já existente e recursos QA_FIN04_20261128 exclusivamente criados para este teste.
+
+| ID | Cenário executado | Resultado | Evidência em build/finalization-20261128 |
+|---|---|---|---|
+| F04-A01 | Compra 2600 em 15/10, fechamento 02/11 e vencimento 09/11; juros 414,57 separados | APROVADO | fin04-fee-save-result.png e XML |
+| F04-A02 | Pagamentos 2600 + 414,57 em 02/11; principal libera limite e juros não liberam crédito adicional | APROVADO | fin04-nov-partially-paid.png; fin04-nov-paid.png; razão PostgreSQL |
+| F04-A03 | Compra 2600 em 15/11 + juros 411,89; total 3011,89 quitado antecipadamente em 27/11, antes de 02/12 | APROVADO | fin04-dez-early-payment-confirm.png; fin04-dez-after-request-settled.png; razão PostgreSQL |
+| F04-A04 | Conciliação: saldo inicial 6026,46; exatamente três débitos somando -6026,46; saldo final zero | APROVADO | consultas PostgreSQL e android-fin04-results.json |
+| F04-A05 | Compra não paga 100→120; mesma parcela recalculada; exclusão lógica confirmada; nenhum débito bancário | APROVADO | fin04-temp-edit-result.png; fin04-temp-cancel-result.png |
+| F04-A06 | Compra paga 2600→2500: crédito -100 em janeiro; novembro preservado em total/pagamento 3014,57 e versão 5 | APROVADO | fin04-paid-edit-credit-confirm.png; fin04-paid-edit-credit-result.png; ajuste persistido |
+| F04-A07 | Exclusão lógica após edição: crédito apenas do restante -2500 em janeiro; parcela paga original 2600 intacta | APROVADO | fin04-paid-cancel-confirm.png; fin04-paid-cancel-result.png; auditoria PostgreSQL |
+| F04-A08 | Correção online sem rede: erro claro, nenhuma fila/alteração persistida; rede restaurada ao estado anterior | APROVADO | fin04-offline-error.png/XML; versão 2 e descrição original preservadas no servidor após reconexão/reinício |
+| F04-A09 | Encerrar somente processo e reabrir sem limpar dados: sessão restaurada, novembro/dezembro Paid, janeiro zero | APROVADO | fin04-after-restart-loaded.png/XML; fin04-restart-evidence.json |
+
+Recursos sintéticos: cartão 76d75422-4077-416f-ae42-e9a2353dd10f,
+conta 597c429b-4b06-4ad0-a5b9-ad199ffb1532. Banco permaneceu zerado durante todos os
+ajustes. Houve apenas os três pagamentos contábeis descritos; nenhum pagamento bancário real.
+Datas de pagamento persistiram em 02/11 e 27/11 às 12:00 UTC, preservando o dia civil.
+O caso real Nubank não recebeu ajustes automáticos; conciliação de identidade, competências,
+compras e pagamentos antigos continua exigindo confirmação específica do PO.
+
+Durante a automação, consultas imediatas exibiram estados anteriores à conclusão de requisições
+assíncronas e alguns seletores expiraram. Não foram classificados como falha financeira sem
+HTTP/correlação; os resultados finais acima foram conferidos na interface e no PostgreSQL.
+A suíte integrada isolada também confirmou idempotência e dois pagamentos concorrentes.
+Parcelamento e cenários adicionais não executados em Android continuam cobertos apenas nos
+níveis indicados nos testes; não ampliar este aceite aos módulos ou cenários não verificados.
+
+## IA e limites do aceite
+
+Após autorização explícita para envio do contexto financeiro ao Gemini, o PO gerou um Insight
+real no celular. Captura physical/fin04-ai-response.png confirma receitas 3007, despesas 568
+com os valores do contexto e contas autorizadas; não houve resposta simulada.
+A janela Render consultada não retornou logs correlacionáveis; o modelo/provedor exato dessa
+requisição não foi confirmado por telemetria. Markdown literal no Dashboard permanece P2,
+visível na captura. Não considerar previsões homologadas por este pedido de resumo histórico.
+
+Exclusão efetiva da conta permanece sem adaptadores operacionais e sem homologação real.
+Aceite final FIN04 pertence ao PO; o reparo do Nubank real está separado desta validação sintética.
+**MVP NO-GO / Google Play NO-GO. Nenhum upload ou publicação na Play foi realizado.**

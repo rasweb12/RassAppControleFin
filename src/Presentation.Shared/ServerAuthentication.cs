@@ -43,7 +43,15 @@ public static class ServerAuthentication
         builder.Services.AddCascadingAuthenticationState();
         builder.Services.AddHttpClient("api-session", client =>
             client.BaseAddress = new Uri(builder.Configuration["Api:BaseUrl"] ?? "http://localhost:5080"))
-            .RemoveAllLoggers().AddStandardResilienceHandler(options => options.Retry.DisableForUnsafeHttpMethods());
+            .RemoveAllLoggers().AddStandardResilienceHandler(options =>
+            {
+                // Sign-in includes provider exchange and session persistence. Bound
+                // the wait without retrying POST or misclassifying transport failure.
+                options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(30);
+                options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(35);
+                options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(60);
+                options.Retry.DisableForUnsafeHttpMethods();
+            });
         builder.Services.AddScoped<ApiGateway>();
     }
 
@@ -105,11 +113,15 @@ public sealed class ApiGateway(IHttpClientFactory clients, AuthenticationStatePr
     public async Task<ApiResponse<T>?> PostAsync<T>(string path, object input, CancellationToken ct = default)
         => await SendAsync<T>(HttpMethod.Post, path, input, ct);
     public async Task<ApiResponse<T>?> SendAsync<T>(HttpMethod method, string path, object? input, CancellationToken ct = default)
+        => await SendForPrincipalAsync<T>((await authentication.GetAuthenticationStateAsync()).User, method, path, input, ct);
+
+    // Endpoint authorization precedes the Blazor circuit; reuse the persisted session and renewal path.
+    public async Task<ApiResponse<T>?> SendForPrincipalAsync<T>(ClaimsPrincipal principal, HttpMethod method, string path, object? input, CancellationToken ct = default)
     {
         try
         {
-            var state = await authentication.GetAuthenticationStateAsync();
-            var key = state.User.FindFirst(DiskTicketStore.KeyClaim)?.Value;
+            if (principal.Identity?.IsAuthenticated != true) return null;
+            var key = principal.FindFirst(DiskTicketStore.KeyClaim)?.Value;
             if (key is null) return null;
             await _renewLock.WaitAsync(ct);
             AuthSessionDto session;

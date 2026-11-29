@@ -3,12 +3,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rassapp_controlefin/features/finance/assistant_markdown.dart';
 
 void main() {
-  Future<TextSpan> render(WidgetTester tester, String input) async {
+  Future<TextSpan> render(
+    WidgetTester tester,
+    String input, {
+    TextStyle? style,
+  }) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: SingleChildScrollView(
-            child: SizedBox(width: 230, child: AssistantMarkdown(input)),
+            child: SizedBox(
+              width: 230,
+              child: AssistantMarkdown(input, style: style),
+            ),
           ),
         ),
       ),
@@ -24,6 +31,28 @@ void main() {
         as TextSpan;
   }
 
+  testWidgets('dashboard colors and headings preserve financial text and wrap', (
+    tester,
+  ) async {
+    final span = await render(
+      tester,
+      '### Resumo\n* **Receitas:** R\$ 3.007,00\n* **Despesas:** R\$ 568,00\nSaldo: -R\$ 1,00.',
+      style: const TextStyle(color: Colors.white, height: 1.4),
+    );
+    expect(
+      span.toPlainText(),
+      'Resumo\n• Receitas: R\$ 3.007,00\n• Despesas: R\$ 568,00\nSaldo: -R\$ 1,00.',
+    );
+    final text = tester.widget<Text>(
+      find.descendant(
+        of: find.byType(AssistantMarkdown),
+        matching: find.byType(Text),
+      ),
+    );
+    expect(text.style?.color, Colors.white);
+    expect(text.style?.height, 1.4);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets('formats a bold total while preserving Brazilian currency', (
     tester,
   ) async {

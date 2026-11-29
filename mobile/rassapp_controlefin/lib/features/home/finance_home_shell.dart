@@ -11,6 +11,7 @@ import '../auth/account_privacy_page.dart';
 import '../finance/finance_repository.dart';
 import '../finance/credit_cards_page.dart';
 import '../finance/financial_assistant_page.dart';
+import '../finance/assistant_markdown.dart';
 import '../finance/financial_notifications_page.dart';
 import '../finance/expense_reduction_goal_dialog.dart';
 import '../finance/goal_progress_dialog.dart';
@@ -1380,7 +1381,7 @@ class _InsightCard extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 14),
-        Text(
+        AssistantMarkdown(
           insight ??
               'Gere uma análise com os dados financeiros autorizados deste período.',
           style: const TextStyle(color: Colors.white, height: 1.4),
