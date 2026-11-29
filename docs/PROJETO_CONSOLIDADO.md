@@ -4,6 +4,33 @@ Referência de 27/11/2026. **MVP NO-GO; publicação manual exclusiva do PO.**
 Documento central de referências; os históricos permanecem preservados.
 
 
+## Checkpoint vigente — 29/11/2026 — FIN-04
+
+- Código/API/Android candidato: 9569a1828039ec301a3f9abda8c1a5bf537738ee.
+  main e validation remotas contêm o mesmo código; documentos históricos locais preservados.
+- CI validation 46217400400: 188 unitários .NET, 5 arquitetura, 185 integrações PostgreSQL/API,
+  101 Flutter; sem falhas/ignorados nas suítes .NET, análise Flutter limpa.
+- Migration 23 CreditCardInvoiceCorrections aplicada transacionalmente após CI verde;
+  integridade das 32 tabelas preexistentes confirmada sem mudanças em linhas financeiras.
+  Snapshot anterior preservado e PITR 21600s verificado; snapshot adicional recusado pelo limite.
+- Render dep-dc5p78gae00c73f2tsig live no SHA candidato; health/live e health/ready 200.
+- APK Production assinado atualizado com install -r no emulador e no celular autorizado,
+  dados e sessões preservados, sem repetir login E17 e sem operações na Google Play.
+- FIN-04 Android sintético: novembro 3014,57 pago em 2600+414,57 em 02/11;
+  dezembro 3011,89 pago antecipadamente em 27/11. Três débitos, soma 6026,46,
+  conta sintética zerada e limite recomposto. Não corresponde a reparo do Nubank real.
+- Edição Android de compra sintética 100→120 recalculou parcela/fatura/limite; cancelamento
+  lógico e créditos em fatura futura também passaram no Android, preservando faturas pagas.
+- IA: resposta real observada no celular após autorização específica para contexto Gemini;
+  receitas 3007 e despesas 568 conferem. Markdown literal no Dashboard permanece P2.
+  Logs Render da janela consultada não forneceram correlação/provedor; não inventar essa evidência.
+- Sem rede, correção online exibiu erro e não foi enfileirada; conexão e sessão preservadas.
+  Após force-stop e reabertura, novembro/dezembro quitados e ajuste futuro zerado persistiram.
+- Exclusão efetiva de conta continua sem adaptadores operacionais homologados. Não declarar
+  conformidade Play. Nenhuma publicação pública está autorizada.
+- Detalhes: [FIN04_CORRECOES_20261128.md](homologacao/FIN04_CORRECOES_20261128.md).
+
+As seções seguintes preservam decisões históricas; este checkpoint prevalece quanto ao estado atual.
 ## Diretriz vigente — 28/11/2026
 
 A autorização de finalização do PO substitui as suspensões operacionais históricas abaixo.
