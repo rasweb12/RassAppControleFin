@@ -417,7 +417,7 @@
       "rassappcontrolefin.ai": {
         "type": "Project",
         "dependencies": {
-          "RassAppControleFin.SharedKernel": "[1.0.0-alpha.1, )"
+          "RassAppControleFin.SharedKernel": "[1.0.0, )"
         }
       },
       "rassappcontrolefin.application": {
@@ -426,13 +426,13 @@
           "FluentValidation": "[12.1.1, )",
           "FluentValidation.DependencyInjectionExtensions": "[12.1.1, )",
           "MediatR": "[14.2.0, )",
-          "RassAppControleFin.AI": "[1.0.0-alpha.1, )",
-          "RassAppControleFin.Domain": "[1.0.0-alpha.1, )",
-          "RassAppControleFin.EventBus": "[1.0.0-alpha.1, )",
-          "RassAppControleFin.MultiTenancy": "[1.0.0-alpha.1, )",
-          "RassAppControleFin.Security": "[1.0.0-alpha.1, )",
-          "RassAppControleFin.SharedKernel": "[1.0.0-alpha.1, )",
-          "RassAppControleFin.Synchronization": "[1.0.0-alpha.1, )"
+          "RassAppControleFin.AI": "[1.0.0, )",
+          "RassAppControleFin.Domain": "[1.0.0, )",
+          "RassAppControleFin.EventBus": "[1.0.0, )",
+          "RassAppControleFin.MultiTenancy": "[1.0.0, )",
+          "RassAppControleFin.Security": "[1.0.0, )",
+          "RassAppControleFin.SharedKernel": "[1.0.0, )",
+          "RassAppControleFin.Synchronization": "[1.0.0, )"
         }
       },
       "rassappcontrolefin.domain": {
@@ -447,7 +447,7 @@
       "rassappcontrolefin.security": {
         "type": "Project",
         "dependencies": {
-          "RassAppControleFin.SharedKernel": "[1.0.0-alpha.1, )"
+          "RassAppControleFin.SharedKernel": "[1.0.0, )"
         }
       },
       "rassappcontrolefin.sharedkernel": {
@@ -456,7 +456,7 @@
       "rassappcontrolefin.synchronization": {
         "type": "Project",
         "dependencies": {
-          "RassAppControleFin.SharedKernel": "[1.0.0-alpha.1, )"
+          "RassAppControleFin.SharedKernel": "[1.0.0, )"
         }
       },
       "FluentValidation": {

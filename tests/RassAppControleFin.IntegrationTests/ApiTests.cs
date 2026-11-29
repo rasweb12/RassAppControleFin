@@ -51,11 +51,25 @@ public sealed class ApiTests : IClassFixture<WebApplicationFactory<Program>>
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.True(body!.Success);
         Assert.Null(body.Error);
-        Assert.Equal("1.0.0-alpha.1", body.Data!.Version);
+        Assert.Equal("1.0.0", body.Data!.Version);
         Assert.Equal(body.Meta.CorrelationId, response.Headers.GetValues("X-Correlation-ID").Single());
         Assert.Equal("no-store", response.Headers.CacheControl!.ToString());
     }
 
+    [Theory]
+    [InlineData("Production")]
+    [InlineData("Development")]
+    public async Task System_status_reports_the_actual_host_environment(string environment)
+    {
+        await using var factory = _factory.WithWebHostBuilder(builder => builder.UseEnvironment(environment));
+        using var client = factory.CreateClient();
+        using var response = await client.GetAsync("/api/v1/system");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<ApiResponse<SystemStatusDto>>();
+        Assert.True(body!.Success);
+        Assert.Equal("1.0.0", body.Data!.Version);
+        Assert.Equal(environment, body.Data.Stage);
+    }
     [Fact]
     public async Task Protected_endpoint_denies_unauthenticated_requests()
     {
