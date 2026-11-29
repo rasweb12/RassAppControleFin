@@ -28,7 +28,7 @@ Nenhum prazo de retenção foi definido; análise jurídica e aprovação do PO 
 |---|---|---|---|
 | Accounts, Categories | TenantId + UserId; referenciadas por operações | Excluir dados pessoais autorizados após dependentes | Não remover contas/categorias de terceiros; sem recomputar saldos de terceiros |
 | Transactions, Transfers, LedgerEntries | Escopo composto; ledger imutável no fluxo normal | Expurgo de privacidade separado, incluindo filhos | Não usar estorno/CRUD financeiro para simular exclusão; revisão dedicada |
-| CreditCards, CreditCardPurchases, CreditCardInvoices, CreditCardInstallments, CardMovements | Escopo composto e FKs restritivas; cartão referencia conta preferida | Excluir filhos e depois pais do mesmo titular | Preservar faturas e pagamentos de terceiros; nenhuma cobrança externa nesta rotina |
+| CreditCards, CreditCardPurchases, CreditCardInvoices, CreditCardInstallments, CardMovements, CreditCardAdjustments | Escopo composto e FKs restritivas; cartão referencia conta preferida | Excluir filhos e depois pais do mesmo titular | Preservar faturas e pagamentos de terceiros; nenhuma cobrança externa nesta rotina |
 | Budgets, Goals, ExpenseReductionGoals | Usuário/tenant; orçamento e redução referenciam categoria | Excluir itens do titular | Preservar registros de outros membros |
 | PayYourselfFirstPlans, PayYourselfFirstPlanRevisions, EmergencyFundPlans | Revisões dependem do plano | Excluir revisões antes dos planos | Não executar transferências/aplicações |
 | InvestmentAssets, InvestmentTransactions, TargetPortfolioAllocations | Ativo depende de conta; transações/alocações dependem do ativo | Excluir dependentes antes dos ativos | Sem ordens de investimento reais |
@@ -207,3 +207,23 @@ os pontos de entrada, despacho protegido no provedor, ACL/RLS e validação inte
 política aprovada e procedimento operacional de backup/retomada. Nenhuma autorização
 para essas operações decorre dos testes simulados. Nenhuma branch, backup, usuário ou
 dado real foi excluído. FIN-03, FIN-04 e o estado do MVP não são alterados por esta entrega.
+## Atualização verificável — 29/11/2026
+
+Seis testes reais PostgreSQL18 local comprovam journal, concorrência, CAS/fencing,
+rollback e antirrestauração durável. Cinquenta e cinco unitários focados passaram.
+Um teste vermelho demonstrou salto indevido de fase no SaveAsync; o adaptador agora
+carrega FOR UPDATE e valida a transição persistida antes do CAS/commit. TRX preservado.
+PostgresDeletionControls lê/grava os registros sob posse do lease e transação.
+O registro de acesso armazena HMAC, não Subject; chave Production/rotação não provisionadas.
+IRestoreExclusionReader é durável. IDeletionAccessBarrier foi exercitado com o gate local,
+mas NÃO está registrado nos endpoints/sessões. AccessBlockRecorded não significa
+bloqueio efetivo de API, Auth ou mutações em trânsito.
+SQL024 é revisão, não migration EF. Testes restritos a localhost/rass_sprint1_tests,
+com roles temporárias sem SUPERUSER/BYPASSRLS/memberships e policies isoladas por ambiente.
+Roles/policies de teste removidas ao final; checkpoints sintéticos preservados.
+Nenhuma role de Production recebeu privilégios e nenhum apagamento/provedor real foi chamado.
+Permanecem pendentes adaptadores operacionais, enforcement, destino Auth explícito,
+credencial segura, retenção aprovada e restauração operacional. Nunca presumir ausência
+na identidade consultando uma branch diferente do provedor correto.
+Contrato: https://neon.com/docs/reference/api/auth/delete-branch-neon-auth-user.
+Detalhes: ../homologacao/ENCAMINHAMENTOS_FIN04_20261129.md. Nenhum Completed real emitido.

@@ -4,6 +4,16 @@ Referência de 27/11/2026. **MVP NO-GO; publicação manual exclusiva do PO.**
 Documento central de referências; os históricos permanecem preservados.
 
 
+## Decisão PO e incremento — 29/11/2026
+
+FIN-04 9569a18 APROVADO COM RESSALVAS nos cenários sintéticos; conciliação real pendente.
+Dashboard Markdown corrigido em ecfd6c9 e conferido no Android com resposta real;
+PO confirmou no celular. Cinco testes/analyze limpos; valores e identidade visual preservados.
+Privacidade avançou em seis testes PostgreSQL local e55 unitários focados; salto de fase
+no journal corrigido. Exclusão efetiva/enforcement de sessões/provedor permanecem pendentes.
+Não declarar conformidade ou Completed. Nenhuma alteração desse schema no Neon.
+API/main9569a18 preservados; candidato novo em validation. MVP/Google Play NO-GO.
+Evidências: [ENCAMINHAMENTOS_FIN04_20261129.md](homologacao/ENCAMINHAMENTOS_FIN04_20261129.md).
 ## Checkpoint vigente — 29/11/2026 — FIN-04
 
 - Código/API/Android candidato: 9569a1828039ec301a3f9abda8c1a5bf537738ee.
