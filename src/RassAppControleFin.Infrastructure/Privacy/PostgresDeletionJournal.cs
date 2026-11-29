@@ -11,7 +11,8 @@ public sealed record DeletionJournalTarget(string Host, string Database, string 
 public sealed class PostgresDeletionJournal(NpgsqlDataSource source, DeletionJournalTarget target,
     bool executionApproved = false) : IDeletionJournal
 {
-    private async Task<NpgsqlConnection> OpenAsync(CancellationToken ct)
+    internal string EnvironmentId => target.EnvironmentId;
+    internal async Task<NpgsqlConnection> OpenAsync(CancellationToken ct)
     {
         if (!executionApproved) throw new DeletionDependencyUnavailableException();
         var settings = new NpgsqlConnectionStringBuilder(source.ConnectionString);
@@ -106,7 +107,24 @@ public sealed class PostgresDeletionJournal(NpgsqlDataSource source, DeletionJou
             || (next.Phase != DeletionPhase.Completed && next.Subject != lease.Job.Subject))
             throw new InvalidOperationException("Deletion checkpoint update rejected.");
         await using var connection = await OpenAsync(ct);
+        await using var transaction = await connection.BeginTransactionAsync(ct);
+        // Validate the persisted state under the same row lock as its CAS update.
+        // A lease/revision alone must not permit skipping durable safety phases.
+        await using (var current = LeaseCommand(connection, lease))
+        {
+            current.Transaction = transaction;
+            current.CommandText = """
+                SELECT snapshot::text FROM privacy.account_deletion_jobs
+                WHERE request_id=@id AND environment_id=@environment AND lease_id=@lease AND fence=@fence
+                  AND revision=@revision AND lease_until>@now FOR UPDATE
+                """;
+            current.Parameters.AddWithValue("revision", expectedRevision);
+            current.Parameters.AddWithValue("now", now);
+            if (await current.ExecuteScalarAsync(ct) is not string persisted) return false;
+            DeletionCheckpointCodec.ValidateTransition(DeletionCheckpointCodec.Deserialize(persisted), next);
+        }
         await using var cmd = LeaseCommand(connection, lease);
+        cmd.Transaction = transaction;
         cmd.CommandText = """
             UPDATE privacy.account_deletion_jobs SET snapshot=@snapshot, revision=@next_revision
             WHERE request_id=@id AND environment_id=@environment AND lease_id=@lease AND fence=@fence
@@ -116,7 +134,9 @@ public sealed class PostgresDeletionJournal(NpgsqlDataSource source, DeletionJou
         cmd.Parameters.AddWithValue("next_revision", next.Revision);
         cmd.Parameters.AddWithValue("revision", expectedRevision);
         cmd.Parameters.AddWithValue("now", now);
-        return await cmd.ExecuteNonQueryAsync(ct) == 1;
+        if (await cmd.ExecuteNonQueryAsync(ct) != 1) return false;
+        await transaction.CommitAsync(ct);
+        return true;
     }
     public async Task ReleaseAsync(DeletionLease lease, CancellationToken ct)
     {
