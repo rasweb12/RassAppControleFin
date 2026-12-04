@@ -136,3 +136,19 @@ Candidato local implementado e testado nas suítes acima, pronto para revisão.
 CTA-01/TRX-01 não são declarados homologados de ponta a ponta.
 Sem push, merge, deploy, migrations ou modificações de dados reais.
 O aceite do MVP Android 1.0.0 permanece preservado.
+
+## Validação PostgreSQL e APK — 04/12/2026
+- Revisão funcional do APK: `60314cf899e0c4e64fced1a9231dce19fb1ee9d3`; branch `codex/sprint21-accounts-transactions`.
+- Cluster novo PostgreSQL 18.7: **127.0.0.1:55461 / rass_sprint1_tests**, `listen_addresses=127.0.0.1` confirmado via SQL. Sem instalação de serviço, cópia de banco ou credenciais Neon. Credenciais descartáveis independentes guardadas localmente com DPAPI, fora do Git.
+- Aplicadas **23 migrations existentes**, somente no banco vazio. Nenhuma migration criada/alterada. Conexão EF explicitamente definida por processo, sem fallback para user secrets. Bootstrap ajustado para reproduzir concessões temporárias do CI; falha inicial preservada nos logs privados, sem mudar migrations.
+- Runtime NOSUPERUSER, NOBYPASSRLS, NOCREATEROLE, NOCREATEDB. **33 tabelas com RLS**; acesso real através da role runtime nos testes.
+- **2/2 testes PostgreSQL aprovados**, sem skips. Não repetidos os 159 testes anteriores; apenas o teste PostgreSQL existente reexecutado com a cobertura adicional.
+- Teste 1: abertura 1000/200, despesa 100, transferência 50, estorno 100, pagamento 50 com reenvio idempotente, pendente 30 sem débito; saldo final 900/250; paginação/totais; Bob mesmo tenant e Carol outro tenant sem acesso à conta.
+- Teste 2: abertura 1000, receita 300, despesa 100 ajustada para 80: saldo 1220. Histórico completo e totais independentes de página/filtro. Data financeira setembro/2026 preservada, contabilização atual separada; intervalo histórico e abertura posterior conferidos.
+- HTTP in-process: GET statement **200**, JSON reconciliado (saldo 1220, receitas 300, despesas 80); outro usuário **404** e tenant sem vínculo **403**. Apenas autenticação simulada no host de testes; membership, permissões, handler, RLS e banco reais. Nenhum bypass na API ou APK.
+- Evidências: `artifacts/sprint21/sprint21-postgresql.trx`, `sprint21-postgresql-expanded.trx`, `postgresql-isolation.txt`, `apk-build.log`, `homologation-candidate.json` (artefatos ignorados no Git).
+- APK: `artifacts/sprint21/app-homologation-debug-s21-60314cf.apk`; **com.rassapp.rassapp_controlefin.homologation**, **1.1.0-homologation+2**, Android Debug verificado, minSdk24/targetSdk36.
+- SHA-256: **5E571981AA97FFCC34150D1B8C29EFB944AECBF5B7C32C5AEB1686E03ACCABE1**.
+- API_BASE_URL compilada: **http://10.0.2.2:5080**. API permanente e Auth sintético Android não iniciados nesta rodada: teste HTTP usou TestServer em processo. Disponibilizar esses componentes locais antes da homologação interativa; não usar Production como substituto.
+- APK não instalado nesta rodada. Navegação, visual e offline Android **PENDENTES**; testes PostgreSQL não equivalem a aceite Android. Nenhum defeito funcional identificado nesta validação.
+- Alterações adicionais: somente teste de integração e este relatório. Cluster e dados sintéticos preservados. Production, main, Admin.Web, Neon, Render e documentos preexistentes de outras sessões intocados. Sem push, merge ou deploy.
