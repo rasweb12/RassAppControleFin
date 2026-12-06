@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/network/api_client.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/finance_page_scaffold.dart';
 import 'finance_repository.dart';
 import 'transaction_details_sheet.dart';
 
@@ -244,7 +245,7 @@ class _AccountDetailsPageState extends State<AccountDetailsPage> {
         },
       ),
     );
-    return Scaffold(
+    return FinancePageScaffold(
       appBar: AppBar(
         title: Text(a.name),
         actions: [

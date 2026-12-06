@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../core/network/api_client.dart';
 import '../../core/storage/offline_finance_store.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/finance_page_scaffold.dart';
 import '../auth/auth_controller.dart';
 import '../auth/account_privacy_page.dart';
 import '../finance/finance_repository.dart';
@@ -1070,7 +1071,7 @@ class _FinanceHomeShellState extends State<FinanceHomeShell> {
               onSecurity: _openAccountSecurity,
             ),
           };
-    return Scaffold(
+    return FinancePageScaffold(
       appBar: AppBar(
         title: _tab == 0 && _profile != null
             ? Text('Olá, ${_profile!.displayName}')
@@ -1119,7 +1120,7 @@ class _FinanceHomeShellState extends State<FinanceHomeShell> {
           ),
         ],
       ),
-      floatingActionButton:
+      primaryAction:
           _loading || _mutating || _tenant == null || (_tab != 1 && _tab != 2)
           ? null
           : FloatingActionButton(
@@ -1517,8 +1518,7 @@ class _TransactionsState extends State<_Transactions> {
     return RefreshIndicator(
       onRefresh: widget.onRefresh,
       child: ListView.builder(
-        // Keep the last card clear of the Scaffold's floating action button.
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
+        padding: const EdgeInsets.all(16),
         itemCount: visible.length + 1,
         itemBuilder: (context, index) {
           if (index == 0) {
