@@ -6,9 +6,12 @@ import 'package:flutter/material.dart';
 import '../../core/network/api_client.dart';
 import '../../core/storage/offline_finance_store.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/finance_page_scaffold.dart';
 import '../auth/auth_controller.dart';
 import '../auth/account_privacy_page.dart';
 import '../finance/finance_repository.dart';
+import '../finance/account_details_page.dart';
+import '../finance/transaction_details_sheet.dart';
 import '../finance/credit_cards_page.dart';
 import '../finance/financial_assistant_page.dart';
 import '../finance/assistant_markdown.dart';
@@ -547,10 +550,19 @@ class _FinanceHomeShellState extends State<FinanceHomeShell> {
     }
   }
 
-  Future<void> _createTransaction(String flow) async {
+  Future<void> _createTransaction(
+    String flow, {
+    AccountSummary? preferredAccount,
+  }) async {
     final tenant = _tenant;
     if (tenant == null) return;
-    final accounts = await _accountsForNewFinancialOperation(tenant.id);
+    var accounts = await _accountsForNewFinancialOperation(tenant.id);
+    if (accounts != null && preferredAccount != null) {
+      accounts = [
+        ...accounts.where((a) => a.id == preferredAccount.id),
+        ...accounts.where((a) => a.id != preferredAccount.id),
+      ];
+    }
     if (!mounted || accounts == null) return;
     if (accounts.isEmpty) {
       _notice('Cadastre uma conta antes de registrar um lançamento.');
@@ -595,10 +607,16 @@ class _FinanceHomeShellState extends State<FinanceHomeShell> {
     );
   }
 
-  Future<void> _createTransfer() async {
+  Future<void> _createTransfer({AccountSummary? preferredAccount}) async {
     final tenant = _tenant;
     if (tenant == null) return;
-    final accounts = await _accountsForNewFinancialOperation(tenant.id);
+    var accounts = await _accountsForNewFinancialOperation(tenant.id);
+    if (accounts != null && preferredAccount != null) {
+      accounts = [
+        ...accounts.where((a) => a.id == preferredAccount.id),
+        ...accounts.where((a) => a.id != preferredAccount.id),
+      ];
+    }
     if (!mounted || accounts == null) return;
     if (accounts.length < 2) {
       _notice('Cadastre ao menos duas contas ativas para transferir valores.');
@@ -703,6 +721,31 @@ class _FinanceHomeShellState extends State<FinanceHomeShell> {
         status: input.status,
       ),
     );
+  }
+
+  Future<void> _openAccountDetails(AccountSummary account) async {
+    final tenant = _tenant;
+    if (tenant == null) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => AccountDetailsPage(
+          repository: _repository,
+          tenantId: tenant.id,
+          initialAccount: account,
+          accounts: _accounts,
+          categories: _categories,
+          onMaintain: _maintainAccount,
+          onIncome: () =>
+              _createTransaction('Income', preferredAccount: account),
+          onExpense: () =>
+              _createTransaction('Expense', preferredAccount: account),
+          onTransfer: () => _createTransfer(preferredAccount: account),
+          onEdit: _editTransaction,
+          onCancel: _cancelTransaction,
+        ),
+      ),
+    );
+    if (mounted) await _load();
   }
 
   Future<void> _maintainAccount(AccountSummary account) async {
@@ -998,6 +1041,7 @@ class _FinanceHomeShellState extends State<FinanceHomeShell> {
             1 => _Transactions(
               items: _transactions,
               accounts: _accounts,
+              categories: _categories,
               onRefresh: _load,
               onCancel: _cancelTransaction,
               onEdit: _editTransaction,
@@ -1006,6 +1050,7 @@ class _FinanceHomeShellState extends State<FinanceHomeShell> {
               items: _accounts,
               onRefresh: _load,
               onMaintain: _maintainAccount,
+              onOpen: _openAccountDetails,
             ),
             _ => _Menu(
               tenant: _tenant!,
@@ -1026,7 +1071,7 @@ class _FinanceHomeShellState extends State<FinanceHomeShell> {
               onSecurity: _openAccountSecurity,
             ),
           };
-    return Scaffold(
+    return FinancePageScaffold(
       appBar: AppBar(
         title: _tab == 0 && _profile != null
             ? Text('Olá, ${_profile!.displayName}')
@@ -1075,7 +1120,7 @@ class _FinanceHomeShellState extends State<FinanceHomeShell> {
           ),
         ],
       ),
-      floatingActionButton:
+      primaryAction:
           _loading || _mutating || _tenant == null || (_tab != 1 && _tab != 2)
           ? null
           : FloatingActionButton(
@@ -1411,12 +1456,14 @@ class _Transactions extends StatefulWidget {
   const _Transactions({
     required this.items,
     required this.accounts,
+    required this.categories,
     required this.onRefresh,
     required this.onCancel,
     required this.onEdit,
   });
   final List<TransactionSummary> items;
   final List<AccountSummary> accounts;
+  final List<CategorySummary> categories;
   final Future<void> Function() onRefresh;
   final Future<void> Function(TransactionSummary, AccountSummary) onCancel;
   final Future<void> Function(TransactionSummary, AccountSummary) onEdit;
@@ -1471,8 +1518,7 @@ class _TransactionsState extends State<_Transactions> {
     return RefreshIndicator(
       onRefresh: widget.onRefresh,
       child: ListView.builder(
-        // Keep the last card clear of the Scaffold's floating action button.
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
+        padding: const EdgeInsets.all(16),
         itemCount: visible.length + 1,
         itemBuilder: (context, index) {
           if (index == 0) {
@@ -1671,18 +1717,24 @@ class _TransactionsState extends State<_Transactions> {
               break;
             }
           }
-          final action = await _showTransactionDetails(
+          String? categoryName;
+          for (final category in widget.categories) {
+            if (category.id == item.categoryId) categoryName = category.name;
+          }
+          final action = await showTransactionDetails(
             context,
             item,
-            canModify: !transfer && account != null,
+            canModify: !transfer && account != null && !account.archived,
+            accountName: account?.name,
+            categoryName: categoryName,
             sourceName: sourceName,
             destinationName: destinationName,
           );
           if (!context.mounted || account == null) return;
           switch (action) {
-            case _TransactionDetailAction.edit:
+            case TransactionDetailAction.edit:
               await widget.onEdit(item, account);
-            case _TransactionDetailAction.cancel:
+            case TransactionDetailAction.cancel:
               await widget.onCancel(item, account);
             case null:
               break;
@@ -1782,125 +1834,17 @@ class _SummaryValue extends StatelessWidget {
   );
 }
 
-enum _TransactionDetailAction { edit, cancel }
-
-Future<_TransactionDetailAction?> _showTransactionDetails(
-  BuildContext context,
-  TransactionSummary transaction, {
-  required bool canModify,
-  String? sourceName,
-  String? destinationName,
-}) => showModalBottomSheet<_TransactionDetailAction>(
-  context: context,
-  useRootNavigator: true,
-  builder: (context) {
-    final income = transaction.flow.toLowerCase() == 'income';
-    final transfer = transaction.isTransfer;
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 20, 24, 28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              transaction.description.isEmpty
-                  ? 'Detalhes do lançamento'
-                  : transaction.description,
-              style: Theme.of(
-                context,
-              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 16),
-            _DetailRow(
-              label: transfer
-                  ? 'Transferência'
-                  : income
-                  ? 'Receita'
-                  : 'Despesa',
-              value:
-                  '${transfer
-                      ? ''
-                      : income
-                      ? '+'
-                      : '-'}${_money(transaction.amount, transaction.currency)}',
-            ),
-            if (transfer) ...[
-              _DetailRow(
-                label: 'Origem',
-                value: sourceName ?? 'Conta de origem',
-              ),
-              _DetailRow(
-                label: 'Destino',
-                value: destinationName ?? 'Conta de destino',
-              ),
-            ],
-            _DetailRow(label: 'Data', value: _date(transaction.occurredAt)),
-            _DetailRow(label: 'Status', value: transaction.statusLabel),
-            if (canModify && transaction.status != 'Cancelled') ...[
-              const SizedBox(height: 12),
-              FilledButton.tonalIcon(
-                onPressed: () => Navigator.of(
-                  context,
-                  rootNavigator: true,
-                ).pop(_TransactionDetailAction.edit),
-                icon: const Icon(Icons.edit_outlined),
-                label: const Text('Editar valor e descrição'),
-              ),
-            ],
-            if (canModify && transaction.status != 'Cancelled') ...[
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: () async {
-                  final confirmed = await showTransactionReversalConfirmation(
-                    context,
-                  );
-                  if (confirmed == true) {
-                    if (context.mounted) {
-                      Navigator.of(
-                        context,
-                        rootNavigator: true,
-                      ).pop(_TransactionDetailAction.cancel);
-                    }
-                  }
-                },
-                icon: const Icon(Icons.cancel_outlined),
-                label: const Text('Estornar lançamento'),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  },
-);
-
-class _DetailRow extends StatelessWidget {
-  const _DetailRow({required this.label, required this.value});
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 10),
-    child: Row(
-      children: [
-        Expanded(child: Text(label)),
-        Text(value, style: const TextStyle(fontWeight: FontWeight.w700)),
-      ],
-    ),
-  );
-}
-
 class _Accounts extends StatefulWidget {
   const _Accounts({
     required this.items,
     required this.onRefresh,
     required this.onMaintain,
+    required this.onOpen,
   });
   final List<AccountSummary> items;
   final Future<void> Function() onRefresh;
   final Future<void> Function(AccountSummary) onMaintain;
+  final Future<void> Function(AccountSummary) onOpen;
 
   @override
   State<_Accounts> createState() => _AccountsState();
@@ -1966,13 +1910,36 @@ class _AccountsState extends State<_Accounts> {
                     ? '${_accountLabel(item)} · Cheque especial: ${_money(item.overdraftLimit, item.currency)}'
                     : '${_accountLabel(item)}${item.includeInNetWorth ? '' : ' · Fora do patrimônio'}',
               ),
-              trailing: Text(
-                _money(item.balance, item.currency),
-                style: Theme.of(
-                  context,
-                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+              trailing: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: MediaQuery.sizeOf(context).width * .45,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        _money(item.balance, item.currency),
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                    PopupMenuButton<String>(
+                      enabled:
+                          !item.id.startsWith('local-') && item.version > 0,
+                      tooltip: 'Ações da conta',
+                      onSelected: (_) => widget.onMaintain(item),
+                      itemBuilder: (_) => [
+                        const PopupMenuItem(
+                          value: 'maintain',
+                          child: Text('Editar / arquivar / reativar'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-              onTap: () => widget.onMaintain(item),
+              onTap: () => widget.onOpen(item),
             ),
           );
         },

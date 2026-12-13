@@ -74,7 +74,7 @@ public sealed class ListTransactionsValidator : PageValidator<ListTransactionsQu
         RuleFor(x => x.Search).MaximumLength(120);
         RuleFor(x => x.AccountId).NotEqual(Guid.Empty);
         RuleFor(x => x.CategoryId).NotEqual(Guid.Empty);
-        RuleFor(x => x.Flow).Must(x => x is null or "Income" or "Expense");
+        RuleFor(x => x.Flow).Must(x => x is null or "Income" or "Expense" or "Transfer");
         RuleFor(x => x.Status).Must(x => x is null or "Pending" or "Posted" or "Cancelled");
         RuleFor(x => x.From).Must(x => x is null || x.Value.Offset == TimeSpan.Zero);
         RuleFor(x => x.To).Must(x => x is null || x.Value.Offset == TimeSpan.Zero);

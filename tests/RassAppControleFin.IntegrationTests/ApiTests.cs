@@ -51,7 +51,7 @@ public sealed class ApiTests : IClassFixture<WebApplicationFactory<Program>>
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.True(body!.Success);
         Assert.Null(body.Error);
-        Assert.Equal("1.0.0", body.Data!.Version);
+        Assert.Equal("1.1.0", body.Data!.Version);
         Assert.Equal(body.Meta.CorrelationId, response.Headers.GetValues("X-Correlation-ID").Single());
         Assert.Equal("no-store", response.Headers.CacheControl!.ToString());
     }
@@ -67,9 +67,17 @@ public sealed class ApiTests : IClassFixture<WebApplicationFactory<Program>>
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<ApiResponse<SystemStatusDto>>();
         Assert.True(body!.Success);
-        Assert.Equal("1.0.0", body.Data!.Version);
+        Assert.Equal("1.1.0", body.Data!.Version);
         Assert.Equal(environment, body.Data.Stage);
     }
+    [Fact]
+    public async Task Account_statement_requires_authentication_without_touching_database()
+    {
+        using var client = _factory.CreateClient();
+        using var response = await client.GetAsync("/api/v1/accounts/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/statement?from=2026-11-01T00:00:00Z&to=2026-12-01T00:00:00Z");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
     [Fact]
     public async Task Protected_endpoint_denies_unauthenticated_requests()
     {

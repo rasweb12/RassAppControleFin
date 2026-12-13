@@ -5,7 +5,7 @@ COPY . .
 RUN dotnet restore src/RassAppControleFin.Api/RassAppControleFin.Api.csproj --locked-mode
 RUN dotnet publish src/RassAppControleFin.Api/RassAppControleFin.Api.csproj -c Release --no-restore -o /app/publish
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.16 AS runtime
 
 USER root
 

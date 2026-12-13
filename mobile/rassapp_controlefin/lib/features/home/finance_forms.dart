@@ -117,6 +117,7 @@ Future<AccountInput?> showAccountForm(
 }) => showModalBottomSheet<AccountInput>(
   context: context,
   isScrollControlled: true,
+  useSafeArea: true,
   builder: (_) => _AccountForm(initial: initial),
 );
 
@@ -127,6 +128,7 @@ Future<CategoryInput?> showCategoryForm(
 }) => showModalBottomSheet<CategoryInput>(
   context: context,
   isScrollControlled: true,
+  useSafeArea: true,
   builder: (_) =>
       _CategoryForm(initialFlow: initialFlow ?? 'Expense', lockFlow: lockFlow),
 );
@@ -141,6 +143,7 @@ Future<TransactionInput?> showTransactionForm(
 }) => showModalBottomSheet<TransactionInput>(
   context: context,
   isScrollControlled: true,
+  useSafeArea: true,
   builder: (_) => _TransactionForm(
     flow: flow,
     accounts: accounts,
@@ -154,6 +157,7 @@ Future<GoalInput?> showGoalForm(BuildContext context, {GoalInput? initial}) =>
     showModalBottomSheet<GoalInput>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       builder: (_) => _GoalForm(initial: initial),
     );
 
@@ -163,6 +167,7 @@ Future<TransferInput?> showTransferForm(
 ) => showModalBottomSheet<TransferInput>(
   context: context,
   isScrollControlled: true,
+  useSafeArea: true,
   builder: (_) => _TransferForm(accounts: accounts),
 );
 
@@ -803,31 +808,34 @@ class _Sheet extends StatelessWidget {
   final String submit;
   final VoidCallback onSubmit;
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.fromLTRB(
-      24,
-      24,
-      24,
-      24 + MediaQuery.viewInsetsOf(context).bottom,
-    ),
-    child: SingleChildScrollView(
-      child: Form(
-        key: formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              title,
-              style: Theme.of(
-                context,
-              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 18),
-            ...fields,
-            const SizedBox(height: 20),
-            FilledButton(onPressed: onSubmit, child: Text(submit)),
-          ],
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    child: Padding(
+      padding: EdgeInsets.fromLTRB(
+        24,
+        24,
+        24,
+        24 + MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: SingleChildScrollView(
+        child: Form(
+          key: formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                title,
+                style: Theme.of(
+                  context,
+                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 18),
+              ...fields,
+              const SizedBox(height: 20),
+              FilledButton(onPressed: onSubmit, child: Text(submit)),
+            ],
+          ),
         ),
       ),
     ),

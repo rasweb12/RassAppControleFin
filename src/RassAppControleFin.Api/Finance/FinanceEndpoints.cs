@@ -13,6 +13,7 @@ public static partial class FinanceEndpoints
     {
         var finance = app.MapGroup("/api/v1").RequireAuthorization().RequireRateLimiting("public-api");
         MapCardCorrections(finance);
+        MapAccountStatement(finance);
         finance.MapPost("/accounts", (OpenAccountRequest r, ISender s, HttpContext h, CancellationToken ct)
             => Send(s, new OpenAccountCommand(r.OperationId, r.Name, r.Currency, r.OpeningBalance, r.OverdraftLimit,
                 r.AccountType, r.Subtype, r.Institution, r.IncludeInNetWorth), h, ct))

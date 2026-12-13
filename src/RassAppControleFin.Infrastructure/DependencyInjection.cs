@@ -60,6 +60,7 @@ public static class DependencyInjection
         services.AddScoped<FinanceUnitFactory>();
         services.AddScoped<IFinanceUnitFactory>(p => p.GetRequiredService<FinanceUnitFactory>());
         services.AddScoped<IFinanceReadStore, FinanceReadStore>();
+        services.AddScoped<RassAppControleFin.Application.Features.Finance.IAccountStatementReadStore, FinanceReadStore>();
         services.AddScoped<IFinanceAiReadStore, FinanceReadStore>();
         services.AddScoped<RassAppControleFin.Application.Features.Finance.ICreditCardDetailStore, FinanceReadStore>();
         services.AddScoped<IFinanceSyncReadStore, FinanceSyncReadStore>();

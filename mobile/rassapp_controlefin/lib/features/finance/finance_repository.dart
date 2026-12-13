@@ -8,6 +8,7 @@ import '../auth/auth_controller.dart';
 import '../synchronization/finance_sync_service.dart';
 
 part 'credit_card_corrections_repository.dart';
+part 'account_statement_repository.dart';
 
 enum FinanceWriteState { applied, pending }
 
